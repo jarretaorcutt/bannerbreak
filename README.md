@@ -16,13 +16,17 @@ controller or touch. The download plays offline: unzip it and open `index.html`.
 |---|---|
 | ![Sael in the middle of a crowd at the Inkstone Gate](docs/sael.jpg) | ![Ione on burning ground at the Broken Span](docs/ione.jpg) |
 
+![Ione leaps over a street in the City of Lanterns, under a pale moon](docs/city.jpg)
+
 ## What is in it
 
 - **Three warriors.** Sael Varrow (twin crescent blades), Brannoch Tull
   (anchor-glaive) and Ione Marrs (lantern flail), with 164 moves between them.
-- **One living battlefield.** Seven strongholds that change hands, each with its own
-  trick, plus rival officers and a final boss. A battle usually takes 5 to 10 minutes.
-- **Things to keep.** Twelve weapons, forging, seals and training carry over between
+- **Two living battlefields.** Each has seven strongholds that change hands, every one
+  with its own trick, plus rival officers and a final boss. The Salt Valley lies under a
+  red sun. In the City of Lanterns it is night: light the street lanterns, because the
+  enemy is strong in the dark. A battle usually takes 5 to 10 minutes.
+- **Things to keep.** Fifteen weapons, forging, seals and training carry over between
   battles. Progress is saved in your browser.
 - **Mounts**, a practice yard, and three difficulties.
 - **No asset files.** Every model, move, sound and note of music is made in code.
@@ -58,7 +62,7 @@ Then open `index.html`, or run `npm start` and go to http://localhost:5188.
 | Command | What it does |
 |---|---|
 | `npm run check` | Tests the battlefield and compares every combo, with no browser |
-| `node tools/sim.mjs src veteran 3` | Plays three whole battles by itself and reports the results |
+| `node tools/sim.mjs src veteran 3` | Plays three whole battles by itself and reports the results. Set `LEVEL=city` for the city |
 | `npm run pack` | Builds the web page and the download into `dist/` |
 
 ## How it is made
@@ -72,14 +76,15 @@ bundles it. There is no game engine.
 | `src/crowd.js` | Hundreds of soldiers in flat arrays, one draw call for each kind |
 | `src/moves/` | Combos as button strings, such as `LLH` for light, light, heavy |
 | `src/body.js`, `src/fx.js` | Warriors' bodies, cloth, brushstrokes and splashes |
-| `src/field.js` | Strongholds, events, morale and the final march |
+| `src/levels.js` | The two maps, their officers and their words |
+| `src/field.js`, `src/city.js` | Strongholds, events, morale and the final march; the city's lanterns |
 | `src/score.js`, `src/timbre.js` | The music, and the instruments it is played on |
 | `tools/blender/` | Sculpts the pines, rocks and pavilions stored in `src/art.js` |
 | `site/` | The web page |
 
 ## Known limits
 
-- There is one battlefield and no online play.
+- There are two battlefields and no online play.
 - Touch controls were tested in simulated phones only. If something is off on a real
   one, please [open an issue](https://github.com/jarretaorcutt/bannerbreak/issues).
 

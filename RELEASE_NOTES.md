@@ -1,14 +1,20 @@
-A softer-sounding Bannerbreak, the 3D action game painted in living ink.
+Bannerbreak has a second level: the **City of Lanterns**.
 
-**New in 1.0.1:** the warning before an enemy attack is now a soft tap on hollow wood, not a metallic clink, and a perfect guard sounds lower and gentler. In a crowd, repeated warnings are quieter.
+**New in 1.1.0**
+
+- **City of Lanterns.** Night, on black paper. Strike the street lanterns to push back the dark: the enemy is strong in it and weak in the light, and snuffers come to put your lanterns out. Seven new strongholds, five new officers, and the Lamplighter, who takes the lights away as you fight him.
+- **Choose your battlefield** by unrolling a scroll on the title page. Your best rank on each one is kept.
+- **Three new weapons**, one for each warrior: Night Shears, the Lamp Post and Paper Moon. Weapons and upgrades work on both battlefields.
+- **New music** for the city.
+- The title page now fits on a phone without scrolling.
 
 **[Play it in your browser](https://jarretaorcutt.github.io/bannerbreak/play/)**, or download `bannerbreak.zip` below, unzip it and open `index.html`. It plays offline, with nothing to install.
 
 What is in the game:
 
 - Three warriors with 164 moves between them
-- One living battlefield with seven strongholds, rival officers and a final boss
-- Twelve weapons, forging and training that carry over between battles
+- Two living battlefields, each with seven strongholds, rival officers and a final boss
+- Fifteen weapons, forging and training that carry over between battles
 - Mounts, a practice yard and three difficulties
 - Keyboard and mouse, controller or touch
 

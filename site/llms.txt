@@ -2,7 +2,7 @@
 
 > A free 3D action game that runs in the browser: one warrior against an army of living ink. Made by Jarret Orcutt. Open source under the MIT License.
 
-Bannerbreak has one battlefield, three warriors (Sael Varrow, Brannoch Tull and Ione Marrs) and 164 moves. It works with keyboard and mouse, a PS5 controller or touch, and needs no install or account. A battle usually lasts five to ten minutes. There is no online play.
+Bannerbreak has two battlefields (the Salt Valley and the City of Lanterns), three warriors (Sael Varrow, Brannoch Tull and Ione Marrs) and 164 moves. It works with keyboard and mouse, a PS5 controller or touch, and needs no install or account. A battle usually lasts five to ten minutes. There is no online play.
 
 ## Links
 

@@ -16,6 +16,9 @@ Lock on           E or Tab                 R1 or R3
 Mount, use        G                        D-pad up
 Move list         M                        Press the touchpad
 
+Choose a battlefield on the scroll on the title page.
+In the City of Lanterns, strike the street lanterns: the enemy is strong in the dark.
+
 A black glint means guard or dodge at the last moment.
 A red glint cannot be guarded. Dodge it.
 
