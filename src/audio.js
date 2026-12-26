@@ -74,9 +74,9 @@ export class Audio {
   // ---------------------------------------------------------------- guard, warnings, harm
   block() { if (this.gate('b', .1)) this.ink(this.vary('guard', 3), .5); }
   // A clean guard: the bowl, once
-  parry() { if (this.gate('p', .15)) { this.voice('ring', .62, this.warn); this.voice('ring', .22, this.wetS); this.ink('guard 0', .4); this.duck(this.sfxD, .6, .15, .2); this.duck(this.musD, .7, .3, .4); } }
-  // White, can be guarded: one bright clack of hard wood. Red, must be dodged: two low knocks, close together. Each has its own gate so neither can hide the other.
-  tell(red) { if (!this.gate(red ? 'tr' : 'tw', red ? .3 : .12)) return; this.duck(this.sfxD, red ? .35 : .5, red ? .32 : .16, .12); this.duck(this.musD, red ? .5 : .65, red ? .36 : .2, .25); this.voice(red ? 'knocks' : 'clack', red ? 1.05 : .78, this.warn, { rate: rand(.985, 1.015) }); this.voice(red ? 'knocks' : 'clack', .1, this.wetS); }
+  parry() { if (this.gate('p', .15)) { this.voice('ring', .55, this.warn); this.voice('ring', .2, this.wetS); this.ink('guard 0', .4); this.duck(this.sfxD, .6, .15, .2); this.duck(this.musD, .7, .3, .4); } }
+  // White, can be guarded: one soft tap on hollow wood, and in a crowd the first is the loudest. Red, must be dodged: two low knocks, close together. Each has its own gate so neither can hide the other.
+  tell(red) { if (!this.gate(red ? 'tr' : 'tw', red ? .3 : .12)) return; this.duck(this.sfxD, red ? .35 : .5, red ? .32 : .16, .12); this.duck(this.musD, red ? .5 : .65, red ? .36 : .2, .25); const n = this.ctx.currentTime, k = red ? 1 : clamp((n - (this.told ?? -9)) / 1.2, .45, 1); if (!red) this.told = n; this.voice(red ? 'knocks' : 'clack', red ? 1.05 : .78 * k, this.warn, { rate: red ? rand(.985, 1.015) : rand(.95, 1.05) }); this.voice(red ? 'knocks' : 'clack', .1 * k, this.wetS); }
   hurt() { if (this.gate('u', .15)) { this.ink('hurt', .95); this.duck(this.musD, .7, .15, .3); } }
   dash() { if (this.gate('d', .1)) this.ink(this.vary('silk step ' + (BOOK[`silk step ${G.hero?.id} 0`] ? G.hero.id : 'sael'), 3), .32); }
 

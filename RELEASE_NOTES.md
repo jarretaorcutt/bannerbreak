@@ -1,6 +1,10 @@
-The first release of Bannerbreak, a 3D action game painted in living ink.
+A softer-sounding Bannerbreak, the 3D action game painted in living ink.
+
+**New in 1.0.1:** the warning before an enemy attack is now a soft tap on hollow wood, not a metallic clink, and a perfect guard sounds lower and gentler. In a crowd, repeated warnings are quieter.
 
 **[Play it in your browser](https://jarretaorcutt.github.io/bannerbreak/play/)**, or download `bannerbreak.zip` below, unzip it and open `index.html`. It plays offline, with nothing to install.
+
+What is in the game:
 
 - Three warriors with 164 moves between them
 - One living battlefield with seven strongholds, rival officers and a final boss
