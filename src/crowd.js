@@ -32,6 +32,7 @@ const ATKS = [
   { dur: 1.2, hit: .6, r: 1.9, dmg: 7, kb: 4, min: 2.6, max: 6.5, lock: .38, hop: 1.7, c: clip([0, {}], [.2, { y: -.38, bd: .7, lL: -1, lR: .9, aR: .8, aL: .8, hd: -.5 }], [.28, { y: -.4, bd: .75, lL: -1, lR: .9, aR: .9, aL: .9, hd: -.5 }], [.42, { p: .1, bd: -.4, lL: -.5, lR: 1.2, aR: -2.9, aL: -2.8, oL: .4, oR: -.4 }], [.54, { p: .35, bd: -.2, lL: -1.3, lR: .3, aR: -3, aL: -2.9 }], [.61, { bd: 1, y: -.4, lL: -1.1, lR: 1, aR: -.4, wr: .8, aL: -.4 }], [.8, { bd: .85, y: -.38, lL: -1.1, lR: 1, aR: -.2, wr: .7, aL: -.2 }], [1, {}]) }, // 9 leap
   { dur: .85, hit: .5, r: 2, dmg: 5.5, kb: 2, c: clip([0, {}], [.3, { tw: -1.3, aR: -1.3, wr: 1.2, aL: -.6, y: -.16, lL: -.6, lR: .5 }], [.42, { tw: -1.5, aR: -1.4, wr: 1.3, aL: -.6, y: -.18, lL: -.6, lR: .5 }], [.56, { tw: 1.2, s: .5, aR: -1.4, wr: 1.4, aL: .8, oL: .8, y: -.2, lL: -.9, lR: .7 }], [.74, { tw: 1.2, s: .5, aR: -1.2, wr: 1.2, aL: .8, oL: .8, y: -.18, lL: -.9, lR: .7 }], [1, {}]) }, // 10 quick slash
 ];
+ATKS.push({ ...ATKS[10], dur: 1.25, r: 3.2, dmg: 9, kb: 5 }); // 11 pole sweep
 // r: distance at which a plain attack starts. set: attacks to draw from, the first one always usable up close.
 const KIND = [
   { hp: 34, spd: 3.4, r: 2.1, sc: 1, rad: .5, set: [0, 1, 0, 1, 2] },      // line soldier
@@ -39,6 +40,7 @@ const KIND = [
   { hp: 24, spd: 3, r: 14, sc: .95, rad: .5, set: [6, 6, 7] },             // caster
   { hp: 58, spd: 2.8, r: 1.9, sc: 1.12, rad: .6, set: [8, 8, 0] },         // warden: light blows stop on the shield until a heavy one opens it
   { hp: 26, spd: 4.6, r: 1.9, sc: .92, rad: .45, set: [10, 9, 9] },        // skirmisher: leaps in from outside the ring
+  { hp: 46, spd: 3.6, r: 3, sc: 1.2, rad: .5, set: [11, 11, 0] },          // snuffer: puts out lanterns, and fights with its long pole
 ];
 // Reactions on the ground.
 const RECOIL = 0, SPIN = 1, FOLD = 2, STUMBLE = 3, DAZE = 4, OPEN = 5;
@@ -76,7 +78,7 @@ const wrap = a => a - Math.round(a / TAU) * TAU;
 const CRASH = { kx: 0, kz: 0 }, BLOW = { kx: 0, kz: 0, kb: 0, up: 0, heavy: false, src: 'unit' };
 // One kind of soldier's mesh, holding only the pieces that kind wears.
 function figure(enemy, kind) {
-  const pos = [], part = [], piv = [], mat = [], sh = []; const LINE = 1, BIG = 2, CAST = 4, WARD = 8, SKIR = 16, ALL = 31; let v = ALL; // one bit per kind of soldier that wears a piece
+  const pos = [], part = [], piv = [], mat = [], sh = []; const LINE = 1, BIG = 2, CAST = 4, WARD = 8, SKIR = 16, SNUF = 32, ALL = 63; let v = ALL; // one bit per kind of soldier that wears a piece
   // Geometry, position, limb (0 body, 1-2 legs, 3-4 arms, 5 weapon in the right hand, 6 head), limb pivot height, material, tilt x, tilt z
   const add = (g, x, y, z, p, py, m, rx = 0, rz = 0) => {
     if (!(v >> kind & 1)) return;
@@ -96,6 +98,7 @@ function figure(enemy, kind) {
     v = LINE; add(co(.36, .24, 12), 0, 1.89, 0, 6, 0, 4); add(cy(.018, .022, 2.5), -.32, .86, .55, 5, 1.4, 0, Math.PI / 2); add(oc(.075, .35, .8, 4.2), -.32, .86, 2.02, 5, 1.4, 3); for (let i = 0; i < 3; i++) add(co(.05, .3 - i * .05, 3), -.32, .72 - i * .02, 1.7 - i * .09, 5, 1.4, 4, Math.PI);
     v = WARD; add(co(.1, .26, 6), 0, 1.9, -.03, 6, 0, 4, -.3); add(cy(.36, .3, .06, 10).scale(1, 1, 1.75), .2, 1, .36, 3, 1.4, 1, Math.PI / 2); add(new THREE.TorusGeometry(.2, .022, 4, 12, 5.2).scale(1, 1.6, 1), .2, 1, .4, 3, 1.4, 3); add(oc(.07, .35, .9, 5.2), -.32, .84, .5, 5, 1.4, 3);
     v = SKIR; add(co(.15, .34, 6), 0, 1.86, -.07, 6, 0, 4, -.55); for (const s of [1, -1]) { add(oc(.06, .35, 1, 4.6), .32 * s, .84, .34, s > 0 ? 3 : 5, 1.4, 3, -.12); add(wg(.14, 1, .03), .09 * s, 1.36, -.55, 0, 0, s > 0 ? 1 : 4, 1.15, s * .2); }
+    v = SNUF; add(co(.3, .1, 12), 0, 1.86, 0, 6, 0, 4); add(co(.17, .85, 10), 0, 2.28, -.04, 6, 0, 1, -.08); add(cy(.176, .18, .06, 10), 0, 1.92, 0, 6, 0, 3); add(cy(.2, .42, .85, 9), 0, .5, 0, 0, 0, 4); add(cy(.02, .024, 3.1, 6), -.32, .86, .75, 5, 1.4, 3, Math.PI / 2); add(co(.17, .34, 9), -.32, .72, 2.3, 5, 1.4, 1); add(cy(.175, .175, .035, 9), -.32, .55, 2.3, 5, 1.4, 3); // a tall hat, and a hood on a long pole
     v = BIG; for (const s of [1, -1]) { add(cy(.13, .27, .3, 7), .36 * s, 1.5, 0, 0, 0, 4, 0, s * .5); add(co(.05, .24, 6), .1 * s, 1.92, .03, 6, 0, 3, 0, -s * .35); add(co(.035, .2, 6), .165 * s, 2.09, .03, 6, 0, 3, 0, s * .15); } add(cy(.27, .24, .42, 8), 0, 1.22, .02, 0, 0, 4); add(cy(.04, .05, .8), -.32, .82, .35, 5, 1.4, 0, Math.PI / 2); add(cy(.17, .09, 1.05, 8), -.32, .82, 1.15, 5, 1.4, 1, Math.PI / 2); for (let i = 0; i < 6; i++) { const a = i * 2.1; add(co(.04, .11), -.32 + Math.cos(a) * .15, .82 + Math.sin(a) * .15, .9 + i * .13, 5, 1.4, 3, 0, a - 1.57); }
     v = CAST; add(co(.44, .17, 14), 0, 1.9, 0, 6, 0, 1); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; add(bx(.05, .3, .012), Math.sin(a) * .36, 1.68, Math.cos(a) * .36, 6, 0, 4); } add(cy(.18, .42, .95, 9), 0, .52, 0, 0, 0, 4); add(cy(.028, .028, 1.7, 6), -.32, 1.05, .25, 5, 1.4, 3, 0, .12); add(cy(.05, .1, .12, 7), -.42, 1.93, .25, 5, 1.4, 0, 0, .12); add(co(.12, .46, 8), -.45, 2.2, .25, 5, 1.4, 1, 0, .12); // a caster carries a great brush
   } else {
@@ -209,6 +212,7 @@ export class Crowd {
     this.wp[i] = k * (this.rea[i] === FLOAT ? 2.6 : this.rea[i] === TWIRL ? 1.2 : big ? 5 : rand(8, 12)); this.sw[i] = this.rea[i] === TWIRL ? this.mir[i] * rand(9, 13) : 0; this.bowl[i] = heavy ? 3 : 2;
   }
   hurt(i, d, o) {
+    if (G.dim && this.team[i]) d *= G.dim(this.x[i], this.z[i]) > 0 ? 1.25 : .75; // thin in the light, thick in the dark
     const kind = this.kind[i], big = kind === 1, hero = o.src === 'hero', st = this.st[i], y = this.y[i], air = st === AIR || y > .1, yaw = this.yaw[i], s = Math.sin(yaw), c = Math.cos(yaw); if (st === CRACK) d *= 3;
     this.hx[i] = o.kx * c - o.kz * s; this.hz[i] = o.kx * s + o.kz * c; this.jo[i] = 1; const block = kind === 3 && !o.heavy && !air && st !== DOWN && st !== CRACK && this.op[i] <= 0 && this.hz[i] < -.1; if (block) d *= .25;
     this.hp[i] -= d; this.fl[i] = block ? .4 : 1; const kb = o.kb * (big ? .4 : 1), up = o.up || 0;
@@ -258,7 +262,7 @@ export class Crowd {
     const heart = [this.heart(0), this.heart(1)], busy = H.st === 'atk';
     if (D.tokens && H.alive && (this.rally -= dt) <= 0) { this.rally = rand(5, 8) / heart[1]; const a = rand(TAU); this.muster(H.x + Math.sin(a) * 4.5, H.z + Math.cos(a) * 4.5, 3, 4, .6); }
     for (let i = 0; i < MAX; i++) {
-      if (!this.on[i]) continue; const K = KIND[this.kind[i]], T = this.team[i]; this.fl[i] = Math.max(0, this.fl[i] - dt * 6); this.jo[i] = Math.max(0, this.jo[i] - dt * 5); this.op[i] -= dt; this.cd[i] -= dt; let mvx = 0, mvz = 0, st = this.st[i], sp = K.spd;
+      if (!this.on[i]) continue; const K = KIND[this.kind[i]], T = this.team[i]; this.fl[i] = Math.max(0, this.fl[i] - dt * 6); this.jo[i] = Math.max(0, this.jo[i] - dt * 5); this.op[i] -= dt; this.cd[i] -= dt; let mvx = 0, mvz = 0, st = this.st[i], sp = K.spd; if (T && G.dim) sp *= G.dim(x[i], z[i]) > 0 ? .85 : 1.12;
       if (st === AIR) {
         const hang = this.jug[i] || this.vy[i] > 0 ? Math.abs(this.vy[i]) < 3 && !this.spk[i] && this.y[i] > 1 ? 12 : 21 : 21; // hangs a moment at the top of its flight, so there is time to hit it again
         this.vy[i] -= hang * dt; this.y[i] += this.vy[i] * dt; this.t[i] -= dt; this.tp[i] += this.wp[i] * dt; this.sa[i] += this.sw[i] * dt; if (this.rea[i] === FLOAT || this.rea[i] === SPIKED) this.wp[i] *= Math.exp(-(this.rea[i] === SPIKED ? 9 : 1.6) * dt); this.yaw[i] = dampAng(this.yaw[i], this.ty[i], 12, dt);
@@ -317,7 +321,7 @@ export class Crowd {
     this.tgt[i] = this.nearest(1 - T, x, z, 11);
   }
   land(i, g, tx, tz, tr, A) {
-    const T = this.team[i], x = this.x[i], z = this.z[i], d = Math.hypot(tx - x, tz - z), dmg = A.dmg * (T ? G.diff.dmg : 1);
+    const T = this.team[i], x = this.x[i], z = this.z[i], d = Math.hypot(tx - x, tz - z), dmg = A.dmg * (T ? G.diff.dmg * (G.dim ? G.dim(x, z) > 0 ? .8 : 1.25 : 1) : 1);
     if (A.song) { if (T && g === HERO) { G.fx.ring(x, .1, z, 5, 0xb060ff, .5); G.fx.burst(x, 2.4, z, 0xc080ff, 8, 4, .5, .5); this.muster(x + (tx - x) * .6, z + (tz - z) * .6, 6, 4, .25); } else G.fx.bolt(T, x, 1.3, z, tx, tz, 6 * (T ? G.diff.dmg : 1)); return; }
     if (this.kind[i] === 2) { G.fx.bolt(T, x, 1.3, z, tx, tz, dmg); return; }
     if (A.quake && (g === HERO || Math.hypot(G.hero.x - x, G.hero.z - z) < 14)) G.fx.ring(x + Math.sin(this.yaw[i]) * 1.6, .1, z + Math.cos(this.yaw[i]) * 1.6, 2.4, T ? 0xa070ff : 0xffb050, .35);

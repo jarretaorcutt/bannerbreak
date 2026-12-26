@@ -14,7 +14,7 @@ function streaks(n = 128) {
 const U = { tInk: { value: null }, uT: { value: 0 } };
 // grain: [strokes a metre across, strokes a metre up, strength]. thin: [height, gone, whole] things melt away in blots when the camera comes closer than whole.
 // sway: how far the top moves. mist: peaks fade into the air from the foot up instead of taking the field's fog.
-function paint({ grain, thin, sway, mist, red, side = THREE.FrontSide, far }) {
+export function paint({ grain, thin, sway, mist, red, side = THREE.FrontSide, far }) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side }), f = v => v.toFixed(4);
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
@@ -38,7 +38,8 @@ if(vS.y>${f(thin[0])}&&vViewPosition.z<${f(thin[2])}){ float q=fract(dot(floor(g
   if (mist) m.alphaToCoverage = true; // solid, so the sky behind costs nothing, yet a foot can still thin out sample by sample
   m.customProgramCacheKey = () => JSON.stringify([grain, thin, sway, mist, red, far]); return m;
 }
-export const paints = () => { U.tInk.value ??= streaks(); return { pine: paint({ grain: [.55, .28, .45], thin: [1.9, 3.6, 6.6], side: THREE.DoubleSide }), rock: paint({ grain: [.30, .13, .62], thin: [-1, 3.4, 6.6] }), karst: paint({ grain: [.034, .0125, .62], mist: true, side: THREE.DoubleSide }), pavilion: paint({ thin: [1.9, 3.6, 6.6], red: true, side: THREE.DoubleSide }), lantern: paint({ grain: [.8, .5, .35], side: THREE.DoubleSide }), bamboo: paint({ thin: [.5, 2.2, 5.5], sway: .0022, side: THREE.DoubleSide }), grass: paint({ sway: .10, far: 85, side: THREE.DoubleSide }) }; };
+export const inks = () => { U.tInk.value ??= streaks(); };
+export const paints = () => { inks(); return { pine: paint({ grain: [.55, .28, .45], thin: [1.9, 3.6, 6.6], side: THREE.DoubleSide }), rock: paint({ grain: [.30, .13, .62], thin: [-1, 3.4, 6.6] }), karst: paint({ grain: [.034, .0125, .62], mist: true, side: THREE.DoubleSide }), pavilion: paint({ thin: [1.9, 3.6, 6.6], red: true, side: THREE.DoubleSide }), lantern: paint({ grain: [.8, .5, .35], side: THREE.DoubleSide }), bamboo: paint({ thin: [.5, 2.2, 5.5], sway: .0022, side: THREE.DoubleSide }), grass: paint({ sway: .10, far: 85, side: THREE.DoubleSide }) }; };
 // ---------------------------------------------------------------- placement
 export function scenery(scene, W, BASES, helpers = {}) {
   let s = helpers.seed || 4127; const R = (a = 1, b) => { s = s * 16807 % 2147483647; const u = s / 2147483647; return b === undefined ? u * a : a + u * (b - a); };

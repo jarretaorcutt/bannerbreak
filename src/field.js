@@ -6,14 +6,14 @@ import { Kit, facet } from './rig.js';
 import { strike } from './combat.js';
 import { ACT, CRACK } from './crowd.js';
 import { BASES, collide } from './world.js';
-const OURS = 0xffa030, CHOIR = 0x9a4dff, ROSE = 0xff4d7a, TIDE = 0x5ff0e0, FIRE = 0xff8a20, hyp = Math.hypot, UI = { [OURS]: '#a5641c', [CHOIR]: '#1a1613', [ROSE]: '#c8321e', [TIDE]: '#1a1613' }, hex = n => UI[n] || '#1a1613', wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), away = (o, x, z) => hyp(o.x - x, o.z - z);
+export const OURS = 0xffa030, CHOIR = 0x9a4dff, ROSE = 0xff4d7a, TIDE = 0x5ff0e0, FIRE = 0xff8a20, hyp = Math.hypot, UI = { [OURS]: '#a5641c', [CHOIR]: '#1a1613', [ROSE]: '#c8321e', [TIDE]: '#1a1613' }, hex = n => { const c = UI[n] || '#1a1613'; return G.level?.night ? NIGHT[c] : c; }, NIGHT = { '#a5641c': '#f0b45c', '#1a1613': '#efe5d2', '#c8321e': '#ff6a4e' }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), away = (o, x, z) => hyp(o.x - x, o.z - z);
 
 // ------------------------------------------------------------------ shapes
 const C = (c, r = .9, v = .1) => ({ c, r, v }), E = (c, e = 1.6) => ({ c, e, v: .04 }), GL = (c, g = .8) => ({ c, r: .15, m: .1, g, v: .2 });
 const STONE = C(0x8a847a, .92, .12), DUSK = C(0x5f5c5c, .95, .12), WOOD = C(0x5a3f2c, .9, .16), DEEP = C(0x33241a, .9, .1), IRON = C(0x3a3743, .6), RED = C(0xa8401f, .9, .1), CLOTH = C(0xe0912c, .9, .08), LAMP = E(0xffb84a, 2), VIO = GL(0x4a2794, .6), VIO2 = GL(0x2e1a62, .35), VHOT = GL(0x3a1f78, .5);
-const bx = (a, b, c) => new THREE.BoxGeometry(a, b, c), cy = (a, b, h, s = 6) => new THREE.CylinderGeometry(a, b, h, s), co = (r, h, s = 5) => new THREE.ConeGeometry(r, h, s), oc = r => new THREE.OctahedronGeometry(r), dd = r => new THREE.DodecahedronGeometry(r), HALF = Math.PI / 2;
+export const bx = (a, b, c) => new THREE.BoxGeometry(a, b, c), cy = (a, b, h, s = 6) => new THREE.CylinderGeometry(a, b, h, s), co = (r, h, s = 5) => new THREE.ConeGeometry(r, h, s), oc = r => new THREE.OctahedronGeometry(r), dd = r => new THREE.DodecahedronGeometry(r), HALF = Math.PI / 2;
 const wheels = (k, m, x, z, r = .7) => { for (const s of [1, -1]) for (const q of [1, -1]) { k.add(cy(r, r, .2, 10), m, s * x, r, q * z, 0, 0, HALF); k.add(cy(r * .25, r * .25, .34, 6), IRON, s * x, r, q * z, 0, 0, HALF); } };
-const SHAPE = {
+export const SHAPE = {
   cask(k) { k.add(cy(.4, .34, .5, 9), RED, 0, .78, 0); k.add(cy(.34, .4, .5, 9), RED, 0, .28, 0); for (const y of [.2, .53, .86]) k.add(cy(y === .53 ? .43 : .4, y === .53 ? .43 : .4, .07, 9), IRON, 0, y, 0); k.add(cy(.05, .05, .2, 5), DEEP, 0, 1.1, 0); k.add(oc(.1), E(0xff6a2a, 3), 0, 1.24, 0); },
   jar(k) { k.add(new THREE.LatheGeometry([[.2, 0], [.42, .3], [.42, .55], [.2, .82], [.25, .95]].map(p => new THREE.Vector2(...p)), 8), C(0xb0683a, .8, .12), 0, 0, 0); k.add(cy(.43, .43, .1, 8), C(0x2b2838), 0, .43, 0); k.add(cy(.18, .18, .06, 8), E(0xffb030, 2.2), 0, .92, 0); },
   crate(k) { k.add(bx(.95, .8, .95), WOOD, 0, .4, 0); for (const y of [.08, .72]) k.add(bx(1, .12, 1), DEEP, 0, y, 0); for (const s of [1, -1]) { k.add(bx(.12, .82, 1), DEEP, s * .3, .4, 0); k.add(oc(.14), LAMP, 0, .42, s * .48, 0, 0, 0, 1, 1.4, .5); } k.add(bx(.7, .3, .5), CLOTH, 0, .86, 0, 0, .3); },
@@ -38,7 +38,7 @@ const SHAPE = {
 const O = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), EU = new THREE.Euler(), V = new THREE.Vector3(), S = new THREE.Vector3();
 const place = (it, m) => { Q.setFromEuler(EU.set(it.rx || 0, it.ry || 0, it.rz || 0, 'YXZ')); if (it.tip) Q.premultiply(Q2.setFromAxisAngle(V.set(Math.cos(it.ta), 0, -Math.sin(it.ta)), it.tip)); return m.compose(V.set(it.x, it.y || 0, it.z), Q, S.setScalar(it.s ?? 1)); };
 // Every kind of object is one instanced mesh, so a full field costs one draw call for each kind on show
-class Pool {
+export class Pool {
   constructor(scene, kind, mat, n) { const k = new Kit(); SHAPE[kind](k); this.m = new THREE.InstancedMesh(k.geometry(), mat, n); this.m.castShadow = this.m.receiveShadow = true; this.m.frustumCulled = false; this.m.visible = false; this.m.count = 0; this.n = n; this.a = []; scene.add(this.m); }
   add(o) { if (this.a.length >= this.n) return null; this.a.push(o); return o; }
   drop(o) { const i = this.a.indexOf(o); if (i >= 0) this.a.splice(i, 1); }
@@ -55,9 +55,10 @@ const ROLE = {
 };
 // How much each kill counts towards taking a stronghold: least where there is a better way in
 const WORTH = { 1: .28, 2: .3, 3: .28, 4: .2, 5: .43 };
+const WORDS = { march: ['The outer ward falls', 'Bring the ram to the doors of the Pavilion'], there: ['The ram is at the doors', 'Hold them off while it strikes'], down: ['The doors are down', 'Into the Black Pavilion'], push: 'Bring the ram to the Pavilion', hold: 'Hold the ram at the doors', cart: 'Ram', sealed: ['The Pavilion is warded', 'The ram breaks it, or your own blows'] };
 const EVENTS = {
   rescue: { name: a => `${a.name.split(' ')[0]} is surrounded`, text: 'Cut the ring around them', t: 55, col: ROSE },
-  engine: { name: () => 'A toll engine is crawling home', text: 'Wreck it before it reaches Lanternrest', t: 110, col: ROSE },
+  engine: { name: () => 'A toll engine is crawling home', text: 'Wreck it before it reaches home', t: 110, col: ROSE },
   courier: { name: () => 'A courier is running', text: 'Bring them down before the orders arrive', t: 45, col: TIDE },
   convoy: { name: () => 'Supplies are on the road', text: 'Keep the Blot off the wagon', t: 110, col: OURS },
   raid: { name: () => 'A Blot wagon is moving', text: 'Smash it and take what it carries', t: 80, col: TIDE },
@@ -74,15 +75,20 @@ export class Field {
   constructor(scene) {
     this.scene = scene; const mat = this.mat = facet(0xb070ff, 0x18202c, { roughness: .9 }, 1.4), P = this.p = {}, cut = mat.onBeforeCompile;
     mat.onBeforeCompile = (s, r) => { cut.call(mat, s, r); s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat fdN=length(vViewPosition); if(fdN<6.5 && fract(dot(floor(gl_FragCoord.xy),vec2(.5,.25)))*.99+.01>(fdN-3.)/3.5) discard;'); }; mat.customProgramCacheKey = () => 'facet-near'; // an engine must never fill the camera
-    for (const [k, n] of Object.entries({ cask: 40, jar: 34, crate: 26, heal: 12, gauge: 12, pier: 10, cairn: 3, mirror: 3, ballista: 3, glass: 3, timber: 3, flagA: 12, flagB: 12, ram: 1, wagon: 1, dark: 1, engine: 1, bell: 1, post: 1, stone: 1 })) P[k] = new Pool(scene, k, mat, n);
+    for (const [k, n] of Object.entries({ cask: 40, jar: 34, crate: 26, heal: 12, gauge: 12, flagA: 12, flagB: 12, wagon: 1, dark: 1, engine: 1, bell: 1, post: 1, ...this.stock() })) P[k] = new Pool(scene, k, mat, n);
     const add = o => ({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, ...o }), rg = bx(1, 1, 1).translate(0, 0, .5); // light shafts fade towards the top
     { const g = new THREE.CylinderGeometry(.55, 1, 1, 12, 5, true).translate(0, .5, 0), q = g.attributes.position, v = new Float32Array(q.count * 3); for (let i = 0; i < q.count; i++) v.fill((1 - q.getY(i)) ** 2, i * 3, i * 3 + 3); g.setAttribute('color', new THREE.BufferAttribute(v, 3)); this.shafts = Array.from({ length: 4 }, () => { const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial(add({ vertexColors: true, opacity: .5 }))); m.visible = false; scene.add(m); return m; }); }
     this.rays = Array.from({ length: 9 }, () => { const m = new THREE.Mesh(rg, new THREE.MeshBasicMaterial(add({}))); m.visible = false; m.rotation.order = 'YXZ'; m.frustumCulled = false; scene.add(m); return m; });
     const disc = new THREE.RingGeometry(.8, 1, 40).rotateX(-HALF); this.spots = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(disc, new THREE.MeshBasicMaterial(add({ opacity: .8 }))); m.visible = false; m.position.y = .09; scene.add(m); return m; });
     this.icons = []; this.iconStore = Array.from({ length: 14 }, () => ({ x: 0, z: 0, kind: '', colour: '' })); this.canUse = null; this.won = 0; this.deck = []; this.tg = []; this.obs = []; this.live = false; this.lastOpen = ''; this.dom(); this.survey();
   }
+  // What a level brings of its own. The valley's answers are here; city.js has the city's.
+  stock() { return { pier: 10, cairn: 3, mirror: 3, ballista: 3, glass: 3, timber: 3, ram: 1, stone: 1 }; }
+  get role() { return ROLE; }
+  get worth() { return WORTH; }
+  get words() { return WORDS; }
   dom() {
-    const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); const d = (id, cls) => { const e = document.createElement('div'); if (id) e.id = id; if (cls) e.className = cls; return e; };
+    if (!Field.styled) { Field.styled = true; const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); } const d = (id, cls) => { const e = document.createElement('div'); if (id) e.id = id; if (cls) e.className = cls; return e; };
     const root = this.root = d('fd'); this.evBox = d('fdev'); this.hintBox = d('fdhint'); this.hb = document.createElement('b'); this.hs = document.createElement('span'); this.hintBox.append(this.hb, this.hs); this.useBox = d('fduse'); this.uk = document.createElement('u'); this.ut = document.createElement('span'); this.useBox.append(this.uk, this.ut);
     this.tags = Array.from({ length: 12 }, () => { const e = d('', 'fdt'), i = d(), b = document.createElement('b'), m = document.createElement('em'), s = document.createElement('s'), f = document.createElement('i'), u = document.createElement('u'); s.append(f); i.append(b, m, s, u); e.append(i); e.hidden = true; return { e, b, m, s, f, c: {} }; });
     root.append(this.evBox, this.hintBox, this.useBox, ...this.tags.map(t => t.e)); document.querySelector('#hud').append(root);
@@ -98,6 +104,9 @@ export class Field {
     this.inner = BASES.map((b, id) => { const L = []; for (const gap of [1.5, 1.1, .7]) for (let i = 0; i < 48 && L.length < 3; i++) { const a = i / 48 * TAU + .3, d = b.r * .52, x = b.x + Math.sin(a) * d, z = b.z + Math.cos(a) * d; if (off(id, a) > .5 && this.free(x, z, 1.1) && L.every(s => Math.abs(wrap(s.a - a)) > gap)) L.push({ x, z, a }); } while (L.length < 3) { const a = L.length * 2.1 + .8, s = this.near(b.x + Math.sin(a) * b.r * .5, b.z + Math.cos(a) * b.r * .5, 1); L.push({ ...s, a }); } return L; });
     this.slots = []; BASES.forEach((b, i) => { for (const l of b.link) if (l > i) for (const u of [.36, .5, .64]) for (const s of [6, -6]) { const c = BASES[l], dx = c.x - b.x, dz = c.z - b.z, L = hyp(dx, dz), x = b.x + dx * u - dz / L * s, z = b.z + dz * u + dx / L * s; if (this.free(x, z, 2) && BASES.every(q => away(q, x, z) > q.r + 3)) this.slots.push({ x, z, road: true }); } });
     BASES.forEach((b, id) => { if (id === 6) return; for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, d = b.r * (i % 2 ? .72 : .4), x = b.x + Math.sin(a) * d, z = b.z + Math.cos(a) * d; if (this.free(x, z, .9) && this.inner[id].every(s => away(s, x, z) > 2.6)) this.slots.push({ x, z, base: id }); } });
+    this.lay();
+  }
+  lay() {
     this.piers = [[4, 0, 5.4], [4, 1, 5.4], [4, 2, 5.4], [2, 1, 17], [1, 1, 17], [3, 1, 18], [5, 1, 18]].map(([id, g, d]) => { const b = BASES[id], a = this.gateA[id][g] + (d > 10 ? .3 : .72); return this.near(b.x + Math.sin(a) * d, b.z + Math.cos(a) * d, 1.2); });
     this.guns = [[0, 9, -80, 0], [4, -21, -14, .4], [4, 22, 34, 0]].map(([base, x, z, yaw]) => ({ base, ...this.near(x, z, 1.9), yaw }));
   }
@@ -112,13 +121,21 @@ export class Field {
   after(t, fn) { this.later.push({ t, fn }); }
   // ---------------------------------------------------------------- a new battle
   begin() {
-    this.clear(); this.live = true; this.t = 0; this.won = 0; this.evCount = 0; this.armed = [true, true]; this.surge = 0; this.surgeCd = 0; this.taken = 0; this.kos = 0; this.burnt = false; this.surgeFrom = rand(100, 220); this.tick = 0; this.eye = { x: BASES[2].x, z: BASES[2].z, cd: 4, on: 0 }; this.span = 14; this.wakes = 9; this.cry = 0; this.supply = 25; this.hold = 0; this.standT = 0; this.stand = [[], []];
+    this.clear(); this.live = true; this.t = 0; this.won = 0; this.evCount = 0; this.armed = [true, true]; this.surge = 0; this.surgeCd = 0; this.taken = 0; this.kos = 0; this.burnt = false; this.surgeFrom = rand(100, 220); this.tick = 0; this.span = 14; this.wakes = 9; this.cry = 0; this.supply = 25; this.hold = 0; this.standT = 0; this.stand = [[], []];
+    this.setup(); this.ready = true;
+    this.stores();
+  }
+  // The seven strongholds' own machinery, set up fresh
+  setup() {
+    this.eye = { x: BASES[2].x, z: BASES[2].z, cd: 4, on: 0 };
     this.gates = this.gateA[1].map(a => { const b = BASES[1], n = b.r * Math.cos(.46), g = { a, n, x: b.x + Math.sin(a) * n, z: b.z + Math.cos(a) * n, up: 1, wob: 0 }; return g; }); this.setGates(1);
     this.cairns = []; this.setCairns(); this.mirrors = this.inner[3].map((s, i) => { const m = { ...s, i, ry: s.a, owner: 1, cd: 3 + i * 2.4, st: 'idle', t: 0, ready: 0 }; this.p.mirror.add(m); this.ob(s.x, s.z, 1.15, 4.2); m.t0 = this.target({ x: s.x, z: s.z, r: 1.3, hp: 1e9, quiet: true, take: (d, o) => { if (!o.heavy || o.blast || o.r > 9 || m.ready > 0 || m.owner === 0) return; m.knock = (m.knock || 0) + d; if (m.knock > 90) { m.knock = 0; this.turnMirror(m); } } }); return m; });
     { const s = this.inner[5][0], it = this.p.stone.add({ x: s.x, z: s.z, ry: 0 }); this.mill = { it, jam: false, last: 0, ob: this.ob(s.x, s.z, 1.5, 1.6) }; this.mill.t = this.target({ x: s.x, z: s.z, r: 1.5, hp: 300 * G.diff.hp, take: () => { if (this.mill.t.hp <= 0) this.jamMill(); } }); }
     { const s = this.inner[4][1]; this.post = this.p.post.add({ x: s.x, z: s.z, ry: Math.PI }); this.ob(s.x, s.z, .8, 3); }
     for (const s of this.piers) this.pier(s.x, s.z);
     this.arms = this.guns.map(g => { const a = { ...g, ry: g.yaw, owner: G.bases[g.base].owner, cd: G.bases[g.base].owner ? 5 : 0, ammo: 4, st: '', t: 0, lent: 0 }; this.p.ballista.add(a); this.ob(g.x, g.z, 1.3, 1.6); return a; });
+  }
+  stores() {
     // Stores are laid out afresh every battle: some roads get powder, some oil, some supplies
     const roads = this.slots.filter(s => s.road).sort(() => rand() - .5); roads.forEach((s, i) => { s.used = 0; if (i < 5) this.cluster(s, 'cask'); else if (i < 9) this.cluster(s, 'jar'); else if (i < 13) this.cluster(s, 'crate'); });
     for (let id = 0; id < 6; id++) this.slots.filter(s => s.base === id).sort(() => rand() - .5).slice(0, 5).forEach((s, i) => { s.used = 0; this.cluster(s, id === 0 ? (i < 3 ? 'crate' : 'cask') : i === 0 ? 'crate' : (id === 5 || id === 3 ? i < 4 : i < 2) ? 'jar' : 'cask', id === 0 ? 1 : 2); });
@@ -299,8 +316,8 @@ export class Field {
   }
   ev_rescue(ev, dt) { const a = ev.a, n = this.crowdLeft(ev.L); ev.x = a.x; ev.z = a.z; ev.left = n; if (a.alive) { a.hp = Math.max(a.hp, a.maxHp * .15); for (const i of ev.L) if (G.crowd.on[i] && G.crowd.home[i] < 0 && G.crowd.team[i] && away(G.hero, G.crowd.x[i], G.crowd.z[i]) > 14) { const d = hyp(a.x - G.crowd.x[i], a.z - G.crowd.z[i]); if (d > 9 && d < 40) { G.crowd.x[i] += (a.x - G.crowd.x[i]) / d * dt * 2; G.crowd.z[i] += (a.z - G.crowd.z[i]) / d * dt * 2; } } }
     if (!a.alive) this.finish(ev); else if (n < ev.need) { a.hp = a.maxHp; this.pals(12, a.x, a.z, 4, a.dest >= 0 ? a.dest : 1); this.prize(a.x, a.z, 2, 7, [a.name.split(' ')[0] + ' is free', 'Twelve fighters rally to you']); this.finish(ev); } else if (ev.t <= 0) { this.finish(ev); a.hp = 0; a.die(false); } }
-  ev_engine(ev, dt) { const c = ev.c, b = G.bases[0]; ev.x = c.x; ev.z = c.z; if (c.hp <= 0) { this.blast(c.x, c.z, 9, 150); for (let i = 0; i < 10; i++) G.fx.shatter(c.x + rand(-2, 2), rand(1, 6), c.z + rand(-2, 2), 1, 0, 0, 1.6); this.prize(c.x, c.z, 3, 8, ['The toll engine is wrecked', 'Lanternrest breathes again']); this.finish(ev); return; }
-    if (this.roll(c, dt)) { ev.there = true; if ((ev.pound = (ev.pound || .5) - dt) <= 0) { ev.pound = 2.6; G.fx.ring(c.x, .2, c.z, 9, CHOIR, .6); G.audio.boom(1.1, c.x, c.z); c.it.wob = .4; if (b.def > 34) b.def = Math.max(34, b.def - 7); strike({ team: 1, src: 'field', x: c.x, y: 0, z: c.z, yaw: 0, arc: 3.2, r: 7, dmg: 14 * G.diff.dmg, kb: 9, up: 3 }); } } if (ev.t <= 0) { this.loss(8, ['Lanternrest is battered', 'The toll engine has spent itself']); for (let i = 0; i < 12; i++) G.crowd.spawn(1, c.x + rand(-4, 4), c.z + rand(-4, 4), i % 6 ? 0 : 1, -1, 0); this.finish(ev); } }
+  ev_engine(ev, dt) { const c = ev.c, b = G.bases[0]; ev.x = c.x; ev.z = c.z; if (c.hp <= 0) { this.blast(c.x, c.z, 9, 150); for (let i = 0; i < 10; i++) G.fx.shatter(c.x + rand(-2, 2), rand(1, 6), c.z + rand(-2, 2), 1, 0, 0, 1.6); this.prize(c.x, c.z, 3, 8, ['The toll engine is wrecked', BASES[0].name + ' breathes again']); this.finish(ev); return; }
+    if (this.roll(c, dt)) { ev.there = true; if ((ev.pound = (ev.pound || .5) - dt) <= 0) { ev.pound = 2.6; G.fx.ring(c.x, .2, c.z, 9, CHOIR, .6); G.audio.boom(1.1, c.x, c.z); c.it.wob = .4; if (b.def > 34) b.def = Math.max(34, b.def - 7); strike({ team: 1, src: 'field', x: c.x, y: 0, z: c.z, yaw: 0, arc: 3.2, r: 7, dmg: 14 * G.diff.dmg, kb: 9, up: 3 }); } } if (ev.t <= 0) { this.loss(8, [BASES[0].name + ' is battered', 'The toll engine has spent itself']); for (let i = 0; i < 12; i++) G.crowd.spawn(1, c.x + rand(-4, 4), c.z + rand(-4, 4), i % 6 ? 0 : 1, -1, 0); this.finish(ev); } }
   ev_courier(ev, dt) { const C = G.crowd, k = ev.k; if (!C.on[k] || C.dead[k] || !C.team[k]) { this.quiet = this.t + 34; this.prize(ev.x, ev.z, 2, 6, ['The orders are yours', 'No column of the Blot marches for half a minute']); this.finish(ev); return; }
     ev.x = C.x[k]; ev.z = C.z[k]; C.tgt[k] = -1; C.think[k] = 1; C.dest[k] = -1; const g = ev.P[ev.i], dx = g.x - ev.x, dz = g.z - ev.z, d = hyp(dx, dz) || 1; if (C.st[k] === ACT) { C.x[k] += dx / d * ev.spd * dt; C.z[k] += dz / d * ev.spd * dt; C.yaw[k] = Math.atan2(dx, dz); C.mv[k] = 1; } if (rand() < dt * 14) G.fx.burst(ev.x, 1, ev.z, TIDE, 1, 2, .8, .7); if (d < 1.5 && ++ev.i >= ev.P.length) { const b = ev.to; if (b.owner) b.def = 100; this.loss(5, ['The orders got through', b.name + ' is reinforced']); this.ring(16, b.x, b.z, 4, b.r - 2, .2, b.id); C.dest[k] = b.id; this.finish(ev); } else ev.t = Math.max(ev.t, .1); }
   ev_convoy(ev, dt) { const c = ev.c, C = G.crowd, foe = this.tick1 ? C.countNear(1, c.x, c.z, 7) : ev.foe || 0; ev.foe = foe; ev.x = c.x; ev.z = c.z; c.slow = foe > 2 ? 0 : away(G.hero, c.x, c.z) < 20 ? 1.25 : 1; if (foe > 2) { c.hp -= dt * Math.min(4.2, foe * .34); if (rand() < dt * 4) c.it.wob = .2; } const p = c.gone / c.len; if (ev.raids.length && p > ev.raids[0]) { ev.raids.shift(); const a = rand(TAU); this.ring(9, c.x + Math.sin(a) * 13, c.z + Math.cos(a) * 13, 1, 3, .1, -1, ev.b.id); G.hud.note('Raiders on the road', 'They want the wagon'); }
@@ -332,8 +349,8 @@ export class Field {
 
   // ---------------------------------------------------------------- the last act: the march on the Black Pavilion
   startMarch() {
-    const H = G.hero, C = G.crowd; for (const e of [...this.evs]) this.finish(e); const from = [3, 4, 5].filter(i => !G.bases[i].owner).sort((a, b) => away(H, BASES[a].x, BASES[a].z) - away(H, BASES[b].x, BASES[b].z))[0] ?? 4, P = [this.edge(from, 6, 4), this.edge(6, from, 9.5)], c = this.cart('ram', 0, P, 1.2, 1);
-    this.sealed = true; this.wardMax = this.ward = 4200 * G.diff.hp; this.march = { c, t: 0, organ: 4, foes: 5, from, st: 'go', blow: 0 }; this.pals(34, c.x, c.z, 7, 6, 9); for (const a of G.officers) if (!a.team && a.alive) a.dest = 6; for (let i = 0; i < C.on.length; i++) if (C.on[i] && !C.team[i] && C.home[i] < 0) { const w = this.way(C.dest[i] < 0 ? 4 : C.dest[i], 0); C.dest[i] = w < 0 ? 6 : w; } for (let i = 0; i < 2; i++) this.crate(c.x + 4 * (i ? 1 : -1), c.z - 4); G.hud.banner('The outer ward falls', 'Bring the ram to the doors of the Pavilion'); this.route = 0;
+    const H = G.hero, C = G.crowd; for (const e of [...this.evs]) this.finish(e); const from = [3, 4, 5].filter(i => !G.bases[i].owner).sort((a, b) => away(H, BASES[a].x, BASES[a].z) - away(H, BASES[b].x, BASES[b].z))[0] ?? 4, P = [this.edge(from, 6, 4), this.edge(6, from, 9.5)], c = this.cart(this.words.kind || 'ram', 0, P, 1.2, 1);
+    this.sealed = true; this.wardMax = this.ward = 4200 * G.diff.hp; this.march = { c, t: 0, organ: 4, foes: 5, from, st: 'go', blow: 0 }; this.pals(34, c.x, c.z, 7, 6, 9); for (const a of G.officers) if (!a.team && a.alive) a.dest = 6; for (let i = 0; i < C.on.length; i++) if (C.on[i] && !C.team[i] && C.home[i] < 0) { const w = this.way(C.dest[i] < 0 ? 4 : C.dest[i], 0); C.dest[i] = w < 0 ? 6 : w; } for (let i = 0; i < 2; i++) this.crate(c.x + 4 * (i ? 1 : -1), c.z - 4); G.hud.banner(...this.words.march); this.route = 0;
   }
   nave(dt) {
     const M = this.march, C = G.crowd, H = G.hero, b = BASES[6]; if (!M) return; M.t += dt; const c = M.c; if (!this.sealed) return; G.bases[6].def = clamp(this.ward / this.wardMax * 100, 0, 100);
@@ -341,42 +358,52 @@ export class Field {
     const R = b.r + 5; for (const a of [H, ...G.officers]) if (!a.team && a.alive !== false) { const d = away(b, a.x, a.z) || 1; if (d < R) { a.x = b.x + (a.x - b.x) / d * R; a.z = b.z + (a.z - b.z) / d * R; } } C.near(b.x, b.z, R, (i, d, dx, dz) => { if (!C.team[i]) { C.x[i] = b.x + dx / d * R; C.z[i] = b.z + dz / d * R; } });
     const near = away(H, c.x, c.z) < 15, foe = this.tick1 ? C.countNear(1, c.x, c.z, 5.5) : M.foe || 0, pal = this.tick1 ? C.countNear(0, c.x, c.z, 9) : M.pal || 0; M.foe = foe; M.pal = pal; c.slow = clamp((near ? .75 : .2) + pal * .035 - foe * .09, .12, 1.15);
     const a = Math.atan2(b.x - c.x, b.z - c.z), D = away(b, c.x, c.z);
-    if (M.st === 'go') { if (this.roll(c, dt)) { M.st = 'blow'; M.blow = 1; M.n = 0; G.hud.banner('The ram is at the doors', 'Hold them off while it strikes'); } }
+    if (M.st === 'go') { if (this.roll(c, dt)) { M.st = 'blow'; M.blow = 1; M.n = 0; G.hud.banner(...this.words.there); } }
     else if ((M.blow -= dt * (foe > 9 && !near ? .4 : 1)) <= 0) { M.blow = 3.6; M.n++; this.ward -= this.wardMax * .2; G.shake = .8; G.hitstop = Math.max(G.hitstop, .05); G.audio.boom(1.3, c.x, c.z); G.audio.parry(); G.fx.ring(b.x - Math.sin(a) * (b.r + 4), 3, b.z - Math.cos(a) * (b.r + 4), 6 + M.n * 2, 0xffe0b0, .5, true); for (let i = 0; i < 6; i++) G.fx.shatter(b.x - Math.sin(a + rand(-.25, .25)) * (b.r + 4), rand(1, 6), b.z - Math.cos(a + rand(-.25, .25)) * (b.r + 4), 1, 0, 0, 1.4); }
     if (M.st === 'blow') { const u = M.blow; c.it.x = c.x + Math.sin(a) * (u < .25 ? 3 * (1 - u * 4) : u > 3.2 ? 3 * (u - 3.2) * 2.5 : -Math.min(1, (3.2 - u)) * .8); c.it.z = c.z + Math.cos(a) * (u < .25 ? 3 * (1 - u * 4) : u > 3.2 ? 3 * (u - 3.2) * 2.5 : -Math.min(1, (3.2 - u)) * .8); }
     // The organ fires a row of falling notes across the road, always with a gap to run through
     if ((M.organ -= dt) <= 0) { M.organ = G.diff.dmg < 1 ? 6.4 : 5; const q = near || away(H, c.x, c.z) < 40 ? H : c, y = Math.atan2(b.x - q.x, b.z - q.z), gap = rand(5) | 0, k = Math.min(rand(1, 8), away(b, q.x, q.z) - b.r - 4); G.audio.tempest(); for (let i = 0; i < 5; i++) { if (i === gap) continue; const u = (i - 2) * 5; G.fx.mark({ team: 1, src: 'field', x: q.x + Math.sin(y) * k + Math.cos(y) * u, y: 0, z: q.z + Math.cos(y) * k - Math.sin(y) * u, yaw: 0, arc: 3.2, r: 2.7, l: 1.35, dmg: 28 * G.diff.dmg, col: 0xc090ff, unblock: true }); } for (let i = 0; i < 5; i++) { const p = Math.PI / 2 + (i - 2) * .4; G.fx.pillar(b.x + Math.cos(p) * (b.r + 5), b.z + Math.sin(p) * (b.r + 5), 2, 44, CHOIR, 1); } }
     if ((M.foes -= dt) <= 0 && C.count[1] < 330) { M.foes = 8; const g = Math.atan2(c.x - b.x, c.z - b.z); for (let i = 0; i < 9; i++) { const j = C.spawn(1, b.x + Math.sin(g) * (b.r + 3) + rand(-5, 5), b.z + Math.cos(g) * (b.r + 3) + rand(-2, 2), i === 4 ? 1 : 0, -1, M.from); if (j < 0) break; } }
-    if (this.ward <= 0 || M.t > 170) { this.sealed = false; this.ward = 0; G.hud.banner('The doors are down', 'Into the Black Pavilion'); G.audio.fanfare(true); G.audio.boom(1.4); G.shake = 1; G.slow = Math.max(G.slow, .5); for (let i = 0; i < 26; i++) { const q = i / 26 * TAU; G.fx.shatter(b.x + Math.sin(q) * (b.r + 4), rand(1, 8), b.z + Math.cos(q) * (b.r + 4), 1, 0, 0, 1.6); } const q = Math.atan2(c.x - b.x, c.z - b.z); this.blast(b.x + Math.sin(q) * (b.r + 1), b.z + Math.cos(q) * (b.r + 1), 9, 160); G.fx.ring(b.x, .3, b.z, b.r + 12, 0xc090ff, 1.2); G.morale = clamp(G.morale + 8, 5, 95); G.bases[6].def = 100; this.spill(c.x, c.z, 2, 'heal'); this.spill(c.x, c.z, 1, 'gauge'); this.after(6, () => this.uncart(c)); }
+    if (this.ward <= 0 || M.t > 170) { this.sealed = false; this.ward = 0; G.hud.banner(...this.words.down); G.audio.fanfare(true); G.audio.boom(1.4); G.shake = 1; G.slow = Math.max(G.slow, .5); for (let i = 0; i < 26; i++) { const q = i / 26 * TAU; G.fx.shatter(b.x + Math.sin(q) * (b.r + 4), rand(1, 8), b.z + Math.cos(q) * (b.r + 4), 1, 0, 0, 1.6); } const q = Math.atan2(c.x - b.x, c.z - b.z); this.blast(b.x + Math.sin(q) * (b.r + 1), b.z + Math.cos(q) * (b.r + 1), 9, 160); G.fx.ring(b.x, .3, b.z, b.r + 12, 0xc090ff, 1.2); G.morale = clamp(G.morale + 8, 5, 95); G.bases[6].def = 100; this.spill(c.x, c.z, 2, 'heal'); this.spill(c.x, c.z, 1, 'gauge'); this.after(6, () => this.uncart(c)); }
   }
 
   // ---------------------------------------------------------------- called by the game
   killed(T, x, z, hero, big) {
-    if (!this.live || !T) return; for (const b of G.bases) if (b.owner && !b.cap && b.def > 0 && b.id && b.id < 6 && hyp(b.x - x, b.z - z) < b.r + 5) { const d = (hero ? b.id > 2 ? .9 : 1.15 : .16) * (big ? 2 : 1); b.def = clamp(b.def + d * (1 - WORTH[b.id]), 0, 100); if (b.id === 5) this.mill.last = G.time; }
+    if (!this.live || !T) return; for (const b of G.bases) if (b.owner && !b.cap && b.def > 0 && b.id && b.id < 6 && hyp(b.x - x, b.z - z) < b.r + 5) { const d = (hero ? b.id > 2 ? .9 : 1.15 : .16) * (big ? 2 : 1); b.def = clamp(b.def + d * (1 - this.worth[b.id]), 0, 100); if (b.id === 5 && this.mill) this.mill.last = G.time; }
     if (hero && ++this.kos % 55 === 0) this.spill(x, z);
   }
   officer(a, hero) { if (this.live && a.team && !a.d.boss) this.spill(a.x, a.z, hero ? 3 : 1); }
   captured(b, T) {
-    if (!this.live) return; if (!T && b.id) { b.dug = (b.dug || 0) + 1; if (b.dug === 2) this.after(5, () => { if (!b.owner) G.hud.note(b.name, 'The companies are digging in this time'); }); } if (this.route === b.id) this.route = 0; if (T && b.id === 2) this.cairnBack = true; if (T && b.id === 5) this.mill.t.hp = this.mill.t.max;
-    if (T && b.id === 5 && this.mill.jam) { this.mill.jam = false; this.mill.it.s = 1; G.world.millStop = false; this.tg.push(this.mill.t); this.mill.t.on = true; } if (T && b.id === 3) for (const m of this.mirrors) { m.owner = 1; m.cd = 5; } if (!T && ROLE[b.id]) this.after(2.6, () => { if (!b.owner) G.hud.note(b.name, ROLE[b.id][1]); });
+    if (!this.live) return; if (!T && b.id) { b.dug = (b.dug || 0) + 1; if (b.dug === 2) this.after(5, () => { if (!b.owner) G.hud.note(b.name, 'The companies are digging in this time'); }); } if (this.route === b.id) this.route = 0; this.passed(b, T); if (!T && this.role[b.id]) this.after(2.6, () => { if (!b.owner) G.hud.note(b.name, this.role[b.id][1]); });
     if (!G.game.locked && !this.march) this.startMarch();
   }
-  goal() { return this.sealed ? (this.march.st === 'go' ? 'Bring the ram to the Pavilion' : 'Hold the ram at the doors') : ''; }
+  passed(b, T) {
+    if (T && b.id === 2) this.cairnBack = true; if (T && b.id === 5) this.mill.t.hp = this.mill.t.max;
+    if (T && b.id === 5 && this.mill.jam) { this.mill.jam = false; this.mill.it.s = 1; G.world.millStop = false; this.tg.push(this.mill.t); this.mill.t.on = true; } if (T && b.id === 3) for (const m of this.mirrors) { m.owner = 1; m.cd = 5; }
+  }
+  goal() { return this.sealed ? (this.march.st === 'go' ? this.words.push : this.words.hold) : ''; }
   // ---------------------------------------------------------------- one step of the battle, before the strongholds are counted
   update(dt) {
     if (!this.live) return; const H = G.hero, B = G.bases; this.t += dt; this.tick -= dt; this.tick1 = this.tick <= 0; if (this.tick1) this.tick = .5;
     for (let i = this.later.length - 1; i >= 0; i--) if ((this.later[i].t -= dt) <= 0) this.later.splice(i, 1)[0].fn();
-    this.saltgate(B[1], dt); this.cairnwatch(B[2], dt); this.quarry(B[3], dt); this.brokenSpan(B[4], dt); this.thornlight(B[5], dt); this.pots(dt); this.pickups(dt); this.fallers(dt); this.arm(dt); this.events(dt); this.morale(dt); this.nave(dt);
+    this.wards(B, dt); this.pots(dt); this.pickups(dt); this.fallers(dt); this.events(dt); this.morale(dt); this.nave(dt);
     if (this.quiet > this.t && G.game.wave <= dt) { G.game.wave = 2.4; const f = pick(B.filter(b => !b.owner)), g = f ? G.game.nextGoal(f.id, 0) : -1; if (g >= 0) this.pals(6, f.x, f.z, 5, g); } for (const b of B) { if (b.owner && !b.cap && b.floor && b.def < b.floor) b.def = b.floor; if (!b.owner && b.def < b.was) b.def += (b.was - b.def) * (b.id ? Math.min(.93, .5 + Math.max(0, this.t - 200) * .0006 + ((b.dug || 1) - 1) * .22) : .45); b.was = b.owner ? 0 : b.def; if (b.cap && !b.cap.stout) { b.cap.stout = true; b.cap.hp = b.cap.maxHp *= 1.35; } } // what you hold falls slowly enough to go back for, and slower still once retaken, so no battle goes round for ever
     if (this.post.want !== undefined) this.post.ry = dampAng(this.post.ry, this.post.want, 5, dt); this.reach(H); if (this.canUse && H.alive && G.input.take('use')) this.canUse.go();
   }
+  uses(t) {
+    for (const a of this.arms) if (a.cd <= 0 || a.owner) if (a.ammo > 0 && a.st !== 'turn') t(a.x, a.z, a.owner ? 'Seize the bow' : `Loose a bolt (${a.ammo})`, () => { if (a.cd > 0 && !a.owner) return; this.shoot(a); }); for (const m of this.mirrors) if (m.ready <= 0 && m.st !== 'focus' && !(m.st === 'burn' && !m.owner)) t(m.x, m.z, G.bases[3].owner && !m.owner ? 'Burn with this mirror' : 'Turn the mirror', () => this.turnMirror(m));
+  }
+  wards(B, dt) { this.saltgate(B[1], dt); this.cairnwatch(B[2], dt); this.quarry(B[3], dt); this.brokenSpan(B[4], dt); this.thornlight(B[5], dt); this.arm(dt); }
   reach(H) {
     let u = null, bd = 3.6; const t = (x, z, text, go) => { const d = hyp(x - H.x, z - H.z); if (d < bd) { bd = d; u = { x, z, text, go }; } }; if (H.y < 1 && H.st !== 'tempest') {
-      for (const a of this.arms) if (a.cd <= 0 || a.owner) if (a.ammo > 0 && a.st !== 'turn') t(a.x, a.z, a.owner ? 'Seize the bow' : `Loose a bolt (${a.ammo})`, () => { if (a.cd > 0 && !a.owner) return; this.shoot(a); }); for (const m of this.mirrors) if (m.ready <= 0 && m.st !== 'focus' && !(m.st === 'burn' && !m.owner)) t(m.x, m.z, G.bases[3].owner && !m.owner ? 'Burn with this mirror' : 'Turn the mirror', () => this.turnMirror(m)); if (!G.bases[4].owner && this.roads().length && !this.march) t(this.post.x, this.post.z, 'Signal the next road', () => this.cycleRoad()); } this.canUse = u;
+      this.uses(t); if (!G.bases[4].owner && this.roads().length && !this.march) t(this.post.x, this.post.z, 'Signal the next road', () => this.cycleRoad()); } this.canUse = u;
   }
   // What the player should know about the stronghold they are standing in
   lesson(b) {
-    if (b.id === 0) return ['', '']; if (b.id === 6) return this.sealed ? ['The Pavilion is warded', 'The ram breaks it, or your own blows'] : ['', '']; if (!b.owner) return [ROLE[b.id][1], b.id === 3 ? 'Use a mirror to burn a line' : b.id === 4 ? 'Use the signal post to turn the march' : '']; if (b.cap) return ['', ''];
+    if (b.id === 0) return ['', '']; if (b.id === 6) return this.sealed ? this.words.sealed : ['', '']; if (!b.owner) return this.kept(b); if (b.cap) return ['', '']; return this.task(b);
+  }
+  kept(b) { return [ROLE[b.id][1], b.id === 3 ? 'Use a mirror to burn a line' : b.id === 4 ? 'Use the signal post to turn the march' : '']; }
+  task(b) {
     if (b.id === 1) return this.gates.every(g => !g.open) ? ['Barred. Break any gate', 'Powder casks do it fastest'] : ['The gate is down', this.gates.some(g => !g.open) ? 'Cut the garrison down, or open another gate' : 'Break the garrison']; if (b.id === 2) return this.left ? [`Topple the cairns: ${this.left} left`, 'The eye loses you if you keep moving'] : ['The eye is blind', 'Break the garrison'];
     if (b.id === 3) { const n = this.mirrors.filter(m => !m.owner).length; return [`Turn all three mirrors: ${n} of 3`, 'They swing back. Or cut the garrison down']; } if (b.id === 4) return [this.holding ? 'Holding the crossing' : 'Stand in the middle and hold it', 'Topple the piers on the columns']; return this.mill.jam ? ['The stone is broken', 'It cannot mend them now'] : ['The mill mends them. Do not let up', 'Or break the millstone'];
   }
@@ -385,33 +412,44 @@ export class Field {
     if (!this.live || !H.alive) return null; if (foe && foe[1] < 7) return null; if (this.sealed) { const c = this.march.c; if (this.march.st === 'go') return away(H, c.x, c.z) > 5 ? { x: c.x, z: c.z } : null; const b = BASES[6]; return G.crowd.nearest(1, H.x, H.z, 4) < 0 ? { x: b.x, z: b.z, hit: b.r + 6.5 } : null; }
     const home = G.bases[0]; this.back = home.def < (this.back ? 80 : 45); if (this.back) return away(H, home.x, home.z) > home.r ? { x: home.x, z: home.z + 6 } : null;
     const ev = this.evs.map(e => [e, away(H, e.x, e.z)]).sort((a, b) => a[1] - b[1])[0]; if (ev && ev[1] < 62 && ev[0].id !== 'convoy' && !(goal && goal.cap)) { const e = ev[0]; if (ev[1] > 5 || e.c || e.it) return { x: e.x, z: e.z, hit: e.c || e.it ? 4.4 : 0 }; }
-    if (!goal || !goal.owner) return null; const d = away(H, goal.x, goal.z), first = (L, r) => { const t = L.sort((a, b) => away(H, a.x, a.z) - away(H, b.x, b.z))[0]; return t && { x: t.x, z: t.z, hit: r }; }; if (goal.id === 1 && this.gates.every(g => !g.open) && d < 34) return first([...this.gates], 5); if (goal.id === 1 && d > goal.r - 2 && d < 34) return first(this.gates.filter(g => g.open), 0); if (goal.id === 2 && this.left && d < goal.r + 2) return first(this.cairns.filter(c => !c.down), 3.4); if (goal.id === 5 && !this.mill.jam && goal.def > 30 && d < goal.r) return { x: this.mill.it.x, z: this.mill.it.z, hit: 4 }; if (goal.id === 4 && !goal.cap && d > 8 && d < goal.r + 2) return { x: goal.x + 2, z: goal.z + 2 }; return null;
+    if (!goal || !goal.owner) return null; const d = away(H, goal.x, goal.z), first = (L, r) => { const t = L.sort((a, b) => away(H, a.x, a.z) - away(H, b.x, b.z))[0]; return t && { x: t.x, z: t.z, hit: r }; }; return this.advice(goal, d, first, H);
+  }
+  advice(goal, d, first) {
+    if (goal.id === 1 && this.gates.every(g => !g.open) && d < 34) return first([...this.gates], 5); if (goal.id === 1 && d > goal.r - 2 && d < 34) return first(this.gates.filter(g => g.open), 0); if (goal.id === 2 && this.left && d < goal.r + 2) return first(this.cairns.filter(c => !c.down), 3.4); if (goal.id === 5 && !this.mill.jam && goal.def > 30 && d < goal.r) return { x: this.mill.it.x, z: this.mill.it.z, hit: 4 }; if (goal.id === 4 && !goal.cap && d > 8 && d < goal.r + 2) return { x: goal.x + 2, z: goal.z + 2 }; return null;
   }
 
   // ---------------------------------------------------------------- drawing, every frame in every mode (called by world.js)
   ray(x, y, z, yaw, len, w, h, col, op, pitch = 0) { const m = this.rays[this.rn++]; if (!m) return; m.visible = true; m.position.set(x, y, z); m.rotation.set(pitch, yaw, 0); m.scale.set(w, h, len); m.material.color.copy(ink(col)); m.material.opacity = Math.min(.8, op * 1.2); }
   draw() {
-    for (const k in this.p) this.p[k].draw(); for (const m of this.rays) m.visible = false; for (const m of this.spots) m.visible = false; for (const m of this.shafts) m.visible = false; const play = G.mode === 'play' && this.live && !G.game.over; this.root.hidden = !this.live || G.mode === 'title'; if (!this.live || !this.mirrors) return; const t = G.time, H = G.hero, W = G.world; this.rn = 0;
+    for (const k in this.p) this.p[k].draw(); for (const m of this.rays) m.visible = false; for (const m of this.spots) m.visible = false; for (const m of this.shafts) m.visible = false; const play = G.mode === 'play' && this.live && !G.game.over; this.root.hidden = !this.live || G.mode === 'title'; if (!this.live || !this.ready) return; const t = G.time, H = G.hero; this.rn = 0;
+    this.show(t, H);
+    let n = 0; const L = this.marks; L.length = 0; const mark = (x, y, z, col, text, bar) => { const q = this.mk[n] || (this.mk[n] = {}); n++; q.x = x; q.y = y; q.z = z; q.col = col; q.text = text; q.bar = bar; L.push(q); };
+    if (play) { for (const v of this.evs) mark(v.x, v.c?.kind === 'engine' ? 9.5 : v.id === 'bell' ? 5.6 : v.id === 'counter' ? 11 : 4, v.z, v.col, v.id === 'rescue' ? v.a.name.split(' ')[0] : { engine: 'Toll engine', courier: 'Courier', convoy: 'Wagon', raid: 'Blot wagon', counter: 'Defend', bell: 'Bell' }[v.id], v.c ? v.c.hp / v.c.max : v.tg ? v.tg.hp / v.tg.max : undefined); if (this.sealed) mark(this.march.c.x, 5.4, this.march.c.z, OURS, this.words.cart, undefined); }
+    const big = n; for (let i = 0; i < big && i < 4; i++) { const s = this.shafts[i], q = L[i]; s.visible = true; s.position.set(q.x, 0, q.z); s.scale.set(1.5, 34, 1.5); s.material.color.copy(ink(q.col)); s.material.opacity = (.3 + Math.sin(t * 3) * .08) * clamp((away(H, q.x, q.z) - 6) / 34, .12, 1); }
+    if (play) { const near = (o, d) => away(H, o.x, o.z) < d; this.points(mark, near); }
+    this.icons.length = 0; if (play) { const icon = (x, z, kind, c) => { const q = this.iconStore[this.icons.length]; if (!q) return; q.x = x; q.z = z; q.kind = kind; q.colour = hex(c); this.icons.push(q); }; for (const v of this.evs) icon(v.x, v.z, 'event', v.col); if (this.sealed) icon(this.march.c.x, this.march.c.z, 'event', OURS); if (this.route && G.bases[this.route].owner) icon(BASES[this.route].x, BASES[this.route].z, 'road', OURS); this.signs(icon); }
+    this.page(play, big);
+  }
+  show(t, H) {
+    const W = G.world;
     for (const m of this.mirrors) { const c = m.owner ? 0xb070ff : 0xffd890; if (m.st === 'warn') this.ray(m.x, 1.4, m.z, m.ry, 24, .1, .1, 0xff4060, .8); else if (m.st === 'burn') { this.ray(m.x, 1.3, m.z, m.ry, m.owner ? 24 : 28, 1.1 + Math.sin(t * 40) * .15, 1.1, c, .42); this.ray(m.x, 1.3, m.z, m.ry, m.owner ? 24 : 28, .4, .4, 0xffffff, .75); } else if (m.st === 'focus') this.ray(m.x, 2, m.z, m.ry, away(m, BASES[3].x, BASES[3].z), .9, .9, c, .6); }
     for (const a of this.arms) if (a.owner && a.st === 'aim') this.ray(a.x, 1.5, a.z, a.ry, 46, a.t < .32 ? .16 : .06, .06, 0xff4060, a.t < .32 ? .9 : .5);
     const e = this.eye; if (e.on) { const top = W.watch, dx = e.x - top.x, dz = e.z - top.z, d = hyp(dx, dz), T = G.bases[2].owner, c = T ? 0xa060ff : OURS; this.ray(top.x, top.y, top.z, Math.atan2(dx, dz), hyp(d, top.y), .7, .7, c, .3 + (e.lock ? .22 : 0), Math.atan2(top.y, d)); const s = this.spots[0]; s.visible = true; s.position.x = e.x; s.position.z = e.z; s.scale.setScalar(2.6 - (e.lock ? .5 : 0)); s.material.color.copy(ink(c)); s.material.opacity = .55; }
     if (G.bases[4]?.owner && away(H, BASES[4].x, BASES[4].z) < 34 && !G.bases[4].cap) { const s = this.spots[1]; s.visible = true; s.position.x = BASES[4].x; s.position.z = BASES[4].z; s.scale.setScalar(9.5); s.material.color.copy(ink(this.holding ? OURS : CHOIR)); s.material.opacity = this.holding ? .7 + Math.sin(t * 6) * .2 : .45; }
-    let n = 0; const L = this.marks; L.length = 0; const mark = (x, y, z, col, text, bar) => { const q = this.mk[n] || (this.mk[n] = {}); n++; q.x = x; q.y = y; q.z = z; q.col = col; q.text = text; q.bar = bar; L.push(q); };
-    if (play) { for (const v of this.evs) mark(v.x, v.c?.kind === 'engine' ? 9.5 : v.id === 'bell' ? 5.6 : v.id === 'counter' ? 11 : 4, v.z, v.col, v.id === 'rescue' ? v.a.name.split(' ')[0] : { engine: 'Toll engine', courier: 'Courier', convoy: 'Wagon', raid: 'Blot wagon', counter: 'Defend', bell: 'Bell' }[v.id], v.c ? v.c.hp / v.c.max : v.tg ? v.tg.hp / v.tg.max : undefined); if (this.sealed) mark(this.march.c.x, 5.4, this.march.c.z, OURS, 'Ram', undefined); }
-    const big = n; for (let i = 0; i < big && i < 4; i++) { const s = this.shafts[i], q = L[i]; s.visible = true; s.position.set(q.x, 0, q.z); s.scale.set(1.5, 34, 1.5); s.material.color.copy(ink(q.col)); s.material.opacity = (.3 + Math.sin(t * 3) * .08) * clamp((away(H, q.x, q.z) - 6) / 34, .12, 1); }
-    if (play) { const near = (o, d) => away(H, o.x, o.z) < d; if (G.bases[1].owner && !G.bases[1].cap) for (const g of this.gates) if (!g.open && near(g, 24)) mark(g.x, 5.6, g.z, OURS, '', g.t.hp / g.t.max); if (G.bases[2].owner) for (const c of this.cairns) if (!c.down && near(c, 24)) mark(c.x, 6, c.z, OURS, '', c.tg.hp / c.tg.max); if (G.bases[3].owner && !G.bases[3].cap) for (const m of this.mirrors) if (m.owner && near(m, 24)) mark(m.x, 5, m.z, OURS, ''); if (G.bases[5].owner && !this.mill.jam && near(this.mill.it, 22)) mark(this.mill.it.x, 3.4, this.mill.it.z, OURS, '', this.mill.t.hp / this.mill.t.max); }
-    this.icons.length = 0; if (play) { const icon = (x, z, kind, c) => { const q = this.iconStore[this.icons.length]; if (!q) return; q.x = x; q.z = z; q.kind = kind; q.colour = hex(c); this.icons.push(q); }; for (const v of this.evs) icon(v.x, v.z, 'event', v.col); if (this.sealed) icon(this.march.c.x, this.march.c.z, 'event', OURS); if (this.route && G.bases[this.route].owner) icon(BASES[this.route].x, BASES[this.route].z, 'road', OURS); for (const a of this.arms) icon(a.x, a.z, 'bow', a.owner ? CHOIR : OURS); }
-    this.page(play, big);
   }
+  points(mark, near) {
+    if (G.bases[1].owner && !G.bases[1].cap) for (const g of this.gates) if (!g.open && near(g, 24)) mark(g.x, 5.6, g.z, OURS, '', g.t.hp / g.t.max); if (G.bases[2].owner) for (const c of this.cairns) if (!c.down && near(c, 24)) mark(c.x, 6, c.z, OURS, '', c.tg.hp / c.tg.max); if (G.bases[3].owner && !G.bases[3].cap) for (const m of this.mirrors) if (m.owner && near(m, 24)) mark(m.x, 5, m.z, OURS, ''); if (G.bases[5].owner && !this.mill.jam && near(this.mill.it, 22)) mark(this.mill.it.x, 3.4, this.mill.it.z, OURS, '', this.mill.t.hp / this.mill.t.max);
+  }
+  signs(icon) { for (const a of this.arms) icon(a.x, a.z, 'bow', a.owner ? CHOIR : OURS); }
   mk = [];
   page(play, big) {
     const cam = G.camera, w = innerWidth, h = innerHeight, H = G.hero; for (let i = 0; i < this.tags.length; i++) { const T = this.tags[i], q = play ? this.marks[i] : null; if (this.put(T, 'on', !!q)) T.e.hidden = !q; if (!q) continue; V.set(q.x, q.y, q.z).project(cam); let x = (V.x * .5 + .5) * w, y = (-V.y * .5 + .5) * h, off = V.z > 1 || x < 40 || x > w - 40 || y < 70 || y > h - 60; if (off) { if (i >= big) { x = -999; } else { let a = V.x, b = -V.y; if (V.z > 1) { a = -a; b = Math.abs(b) + .3; } const k = 1 / Math.max(Math.abs(a) / .86, Math.abs(b) / .72, .001); if (V.z > 1 || k < 1) { a *= k; b *= k; } x = clamp((a * .5 + .5) * w, w * .08, w * .92); y = clamp((b * .5 + .5) * h, h * .3, h * .82); } }
       if (i < big && y < 170) y = 170; T.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; const sm = i >= big; if (this.put(T, 'sm', sm)) T.e.classList.toggle('sm', sm); if (this.put(T, 'off', off)) T.e.classList.toggle('off', off); if (this.put(T, 'col', q.col)) T.e.style.setProperty('--c', hex(q.col)); if (this.put(T, 'tx', q.text)) T.b.textContent = q.text; const m = Math.round(hyp(q.x - H.x, q.z - H.z)) + ' m'; if (!sm && this.put(T, 'm', m)) T.m.textContent = m; const bar = q.bar === undefined ? -1 : Math.round(clamp(q.bar, 0, 1) * 50) / 50; if (this.put(T, 'bar', bar)) { T.s.style.display = bar < 0 ? 'none' : ''; T.f.style.transform = `scaleX(${Math.max(0, bar)})`; } }
     for (const e of this.evs) { const p = Math.round(clamp(e.t / e.max, 0, 1) * 200) / 200; if (this.put(e.dom, 'p', p)) e.dom.i.style.transform = `scaleX(${p})`; const s = Math.ceil(Math.max(0, e.t)) + ' s'; if (this.put(e.dom, 's', s)) e.dom.m.textContent = s; }
-    const D = this.D ||= { c: {} }, b = G.bases.find(b => away(H, b.x, b.z) < b.r + 8), [a1, a2] = play && b && this.gates ? this.lesson(b) : ['', '']; if (this.put(D, 'h', !!a1)) this.hintBox.classList.toggle('on', !!a1); if (a1) { if (this.put(D, 'a', a1)) this.hb.textContent = a1; if (this.put(D, 'b', a2)) this.hs.textContent = a2; }
+    const D = this.D ||= { c: {} }, b = G.bases.find(b => away(H, b.x, b.z) < b.r + 8), [a1, a2] = play && b && this.ready ? this.lesson(b) : ['', '']; if (this.put(D, 'h', !!a1)) this.hintBox.classList.toggle('on', !!a1); if (a1) { if (this.put(D, 'a', a1)) this.hb.textContent = a1; if (this.put(D, 'b', a2)) this.hs.textContent = a2; }
     const u = play ? this.canUse : null; if (this.put(D, 'u', !!u)) { this.useBox.classList.toggle('on', !!u); this.touchUse.hidden = !u; } if (u) { const k = G.input.device === 'pad' ? 'D-pad up' : G.input.device === 'touch' ? 'Use' : 'G'; if (this.put(D, 'k', k)) this.uk.textContent = k; if (this.put(D, 't', u.text)) this.ut.textContent = this.touchUse.textContent = u.text; }
     // First time inside each stronghold, say what it is for
-    if (play && b && b.id && b.id < 6 && !this.met?.[b.id + ' ' + b.owner]) { if (this.metFor !== G.bases) { this.metFor = G.bases; this.met = {}; } this.met[b.id + ' ' + b.owner] = 1; if (b.owner) G.hud.banner(b.name, ROLE[b.id][0]); }
+    if (play && b && b.id && b.id < 6 && !this.met?.[b.id + ' ' + b.owner]) { if (this.metFor !== G.bases) { this.metFor = G.bases; this.met = {}; } this.met[b.id + ' ' + b.owner] = 1; if (b.owner) G.hud.banner(b.name, this.role[b.id][0]); }
   }
 }
 const SOL = { x: 0, z: 0 };

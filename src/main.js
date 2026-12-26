@@ -19,23 +19,31 @@ import { Hud } from './hud.js';
 import { BOONS } from './boons.js';
 import { armory } from './armory.js';
 import { Field } from './field.js';
+import { City } from './city.js';
+import { LEVELS, useMap } from './levels.js';
 import { phone, PHONE, LOOKS } from './phone.js';
 const $ = q => document.querySelector(q), canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping;
 const scene = G.scene = new THREE.Scene(), camera = G.camera = new THREE.PerspectiveCamera(58, 1, .1, 900), sheet = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1) }), composer = new EffectComposer(renderer, sheet), paper = new ShaderPass(PAPER); composer.addPass(new RenderPass(scene, camera)); composer.addPass(paper);
 if (paper.uniforms) { const go = paper.render, U = paper.uniforms; U.tPaper.value = paperTexture(); paper.render = function (r, w, b, ...o) { U.tDepth.value = b.depthTexture; U.px.value.set(1 / b.width, 1 / b.height).multiplyScalar(b.height / 720); U.asp.value = b.width / b.height; U.t.value = G.time % 600; U.nf.value.set(camera.near, camera.far); if (U.night.value = LIT.on ? 1 : 0) { U.tLit.value = LIT.tex; U.ivp.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); } go.call(this, r, w, b, ...o); }; }
-const input = G.input = new Input(canvas), sel = { char: 'sael', diff: 'veteran' }; let ratio = PHONE ? Math.min(devicePixelRatio, LOOKS[1].ratio) : Math.min(devicePixelRatio, 1.5);
-G.diff = DIFFS.veteran; G.audio = new Audio(); G.world = buildWorld(scene); G.fx = new Fx(scene); G.crowd = new Crowd(scene); G.hud = new Hud();
+const input = G.input = new Input(canvas), sel = { char: 'sael', diff: 'veteran', level: 'valley' }; let ratio = PHONE ? Math.min(devicePixelRatio, LOOKS[1].ratio) : Math.min(devicePixelRatio, 1.5);
+G.diff = DIFFS.veteran; G.audio = new Audio(); G.level = LEVELS.valley; G.world = buildWorld(scene, G.level); scene.fog = G.world.fog; G.fx = new Fx(scene); G.crowd = new Crowd(scene); G.hud = new Hud();
 G.field = new Field(scene);
+// Levels are built the first time they are chosen and then kept, so going back and forth is instant.
+const built = { valley: [G.world, G.field] };
+function enter(id) {
+  const L = LEVELS[id]; if (!L || G.level === L) return; G.field.clear(); G.field.draw(); G.field.root.hidden = G.field.touchUse.hidden = true; G.world.root.visible = false;
+  useMap(L); G.level = L; sel.level = id; G.dim = null; const [world] = built[id] ||= [buildWorld(scene, L)]; G.world = world; world.root.visible = true; scene.fog = world.fog; G.crowd.obsN = -1; G.field = built[id][1] ||= new City(scene);
+  LIT.start(!!L.night); document.documentElement.classList.toggle('night', !!L.night); still.length = 0; if (PHONE) setLevel(level); G.audio.level?.(id);
+}
 const cam = { yaw: 0, pitch: .32, dist: 7.6, near: 7.6, fov: 58, p: new THREE.Vector3(0, 6, -100), l: new THREE.Vector3() };
 function resize() { const w = innerWidth || 1280, h = innerHeight || 720; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); } addEventListener('resize', resize); resize();
-const BOSSES = { 3: 'vesk', 4: 'ilthe', 5: 'osric' };
 const game = G.game = {
   t: 0, focus: null, locked: true, wave: 0, taken: 0,
   reset() {
     G.field.clear();
     for (const o of G.officers) if (!o.gone) o.dispose(); G.officers.length = 0; G.crowd.clear(); G.fx.clear(); if (G.hero) G.hero.dispose(); G.diff = DIFFS[sel.diff]; G.hero = new Hero(sel.char, scene); G.hero.wish = { l: 0, a: 0 }; G.bases = BASES.map((b, id) => ({ ...b, id, def: 100, cap: null, gt: 0 })); G.bases.forEach(b => G.world.setOwner(b.id, b.owner)); G.ko = 0; G.morale = 50; Object.assign(this, { t: 0, focus: null, locked: true, wave: 1, taken: 0, over: false, quill: false, bossUp: false, msg: 0, boonIn: 0 }); cam.yaw = 0; cam.pitch = .3; G.slow = G.hitstop = G.shake = 0; $('#notes').replaceChildren(); if (this.yard) { this.drill(); return; }
-    for (const b of G.bases) if (b.id && b.id < 6) for (let i = 0; i < 48; i++) this.guard(b); for (let i = 0; i < 46; i++) G.crowd.spawn(0, rand(-13, 13), rand(-104, -92), i % 15 === 0 ? 1 : 0, -1, 1 + i % 2); for (let k = 0; k < 10; k++) { const x = rand(-60, 60), z = rand(-74, -20); for (let i = 0; i < 8; i++) G.crowd.spawn(1, x + rand(-4, 4), z + rand(-4, 4), 0, -1, 1 + k % 2); }
+    for (const b of G.bases) if (b.id && b.id < 6) for (let i = 0; i < 48; i++) this.guard(b); for (let i = 0; i < 46; i++) G.crowd.spawn(0, rand(-13, 13), rand(-104, -92), i % 15 === 0 ? 1 : 0, -1, 1 + i % 2); for (let k = 0; k < 10; k++) { const [x, z] = G.level.streets ? G.world.land.onRoad(k, .3 + rand(.4)) : [rand(-60, 60), rand(-74, -20)]; for (let i = 0; i < 8; i++) G.crowd.spawn(1, x + rand(-4, 4), z + rand(-4, 4), 0, -1, 1 + k % 2); }
     new Officer('perrin', 0, -6, -95, { dest: 1 }); new Officer('tobiah', 0, 6, -95, { dest: 2 });
     G.field.begin();
   },
@@ -43,7 +51,7 @@ const game = G.game = {
   drill() { const H = G.hero; G.diff = { ...DIFFS.squire, tokens: 0 }; H.x = 0; H.z = -72; for (let i = 0; i < 26; i++) this.dummy(i); },
   dummy(i) { const a = i * 2.4, r = 3.2 + (i % 13) * .75; return G.crowd.spawn(1, G.hero.x + Math.cos(a) * r, G.hero.z + Math.sin(a) * r, i % 12 === 5 ? 1 : 0, -1, -1); },
   guard(b) { const a = rand(TAU), r = rand(3, b.r - 2), k = rand(); return G.crowd.spawn(1, b.x + Math.cos(a) * r, b.z + Math.sin(a) * r, k < .07 ? 1 : k < .2 ? 2 : k < .28 ? 3 : k < .37 ? 4 : 0, b.id); },
-  start(yard = false) { this.yard = yard === true; G.audio.start(); this.reset(); G.mode = 'play'; G.hud.show(null); input.clear(); input.lockPointer(); if (this.yard) G.hud.banner('Practice yard', 'Nothing here strikes back'); else G.hud.banner('Drive back the Blot', 'Take four strongholds, then the Black Pavilion'); },
+  start(yard = false) { this.yard = yard === true; G.audio.start(); this.reset(); G.mode = 'play'; G.hud.show(null); input.clear(); input.lockPointer(); if (this.yard) G.hud.banner('Practice yard', 'Nothing here strikes back'); else G.hud.banner(...G.level.say.open); },
   nextGoal(id, T) {
     const way = G.field.way(id, T); if (way >= 0) return way;
     const seen = new Set([id]); let q = G.bases[id].link.map(l => [l, l]).sort(() => rand() - .5); while (q.length) { const [n, first] = q.shift(); if (seen.has(n)) continue; seen.add(n); if (n === 6 && T === 0 && this.locked) continue; if (G.bases[n].owner !== T) return first; for (const l of G.bases[n].link) q.push([l, first]); } return -1; },
@@ -55,12 +63,12 @@ const game = G.game = {
   onOfficer(a, hero) {
     G.field.officer(a, hero);
     if (a.team === 0) { G.morale = clamp(G.morale - 12, 5, 95); G.hud.banner(a.name + ' has withdrawn', 'Morale falls'); return; } if (hero) G.hero.gainXp(40); G.morale = clamp(G.morale + 10, 5, 95); G.hud.banner(a.name.split(',')[0] + ' is struck out', hero ? 'By your hand' : 'The companies cheer'); if (this.focus === a) this.focus = null;
-    if (a.d.boss) { this.end(true, 'The First Stain is struck out'); return; } const b = G.bases.find(b => b.cap === a); if (b) { b.cap = null; this.capture(b, 0); }
+    if (a.d.boss) { this.end(true, G.level.say.won); return; } const b = G.bases.find(b => b.cap === a); if (b) { b.cap = null; this.capture(b, 0); }
   },
   capture(b, T) {
     b.owner = T; b.def = T ? 60 : 100; G.world.setOwner(b.id, T); G.fx.pillar(b.x, b.z, 5, 26, T ? 0x9a4dff : 0xffa030, 1.2); G.fx.ring(b.x, .1, b.z, b.r, T ? 0x9a4dff : 0xffa030, 1); G.audio.boom(1); G.morale = clamp(G.morale + (T ? -9 : 9), 5, 95); G.hud.note(T ? b.name + ' has fallen' : b.name + ' is yours', T ? 'The Blot holds it now' : 'Reinforcements will march from here');
-    if (!T) { for (let i = 0; i < G.crowd.on.length; i++) if (G.crowd.on[i] && G.crowd.team[i] && G.crowd.home[i] === b.id) { G.crowd.home[i] = -1; G.crowd.dest[i] = 6; } for (let i = 0; i < 12; i++) G.crowd.spawn(0, b.x + rand(-6, 6), b.z + rand(-6, 6), 0, -1, b.id); this.taken++; const H = G.hero; if (Math.hypot(H.x - b.x, H.z - b.z) < b.r + 15) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .35); this.boonIn = 1.1; } if (this.taken >= 2 && !this.quill) { this.quill = true; const a = rand(TAU); const q = new Officer('quill', 1, clamp(H.x + Math.cos(a) * 16, -110, 110), clamp(H.z + Math.sin(a) * 16, -110, 110), { dest: b.id }); this.focus = q; G.hud.banner(q.name, q.d.say); } }
-    const held = G.bases.filter(b => b.id && b.id < 6 && !b.owner).length; if (held >= 4 && this.locked) { this.locked = false; G.hud.banner('The ward is broken', 'The Black Pavilion stands open'); G.audio.tempest(); G.shake = .6; for (let i = 0; i < 70; i++) this.guard(G.bases[6]); } if (T && b.id === 0) this.end(false, 'Lanternrest has fallen');
+    if (!T) { for (let i = 0; i < G.crowd.on.length; i++) if (G.crowd.on[i] && G.crowd.team[i] && G.crowd.home[i] === b.id) { G.crowd.home[i] = -1; G.crowd.dest[i] = G.level.streets ? G.field.hop(b.id, 6) : 6; } for (let i = 0; i < 12; i++) G.crowd.spawn(0, b.x + rand(-6, 6), b.z + rand(-6, 6), 0, -1, b.id); this.taken++; const H = G.hero; if (Math.hypot(H.x - b.x, H.z - b.z) < b.r + 15) { H.hp = Math.min(H.maxHp, H.hp + H.maxHp * .35); this.boonIn = 1.1; } if (this.taken >= 2 && !this.quill) { this.quill = true; const a = rand(TAU); const q = new Officer(G.level.rival, 1, clamp(H.x + Math.cos(a) * 16, -110, 110), clamp(H.z + Math.sin(a) * 16, -110, 110), { dest: b.id }); this.focus = q; G.hud.banner(q.name, q.d.say); } }
+    const held = G.bases.filter(b => b.id && b.id < 6 && !b.owner).length; if (held >= 4 && this.locked) { this.locked = false; G.hud.banner(...G.level.say.ward); G.audio.tempest(); G.shake = .6; for (let i = 0; i < 70; i++) this.guard(G.bases[6]); } if (T && b.id === 0) this.end(false, G.level.say.lost);
     G.field.captured(b, T);
   },
   // Taking a stronghold in person earns a choice of three upgrades.
@@ -71,18 +79,18 @@ const game = G.game = {
   },
   objective() {
     const fo = G.field.goal(); if (fo) return fo;
-    if (this.yard) return 'Practice yard'; if (this.bossUp) return 'Defeat the First Stain'; if (!this.locked) return 'Enter the Black Pavilion'; const n = G.bases.filter(b => b.id && b.id < 6 && !b.owner).length; return `Take strongholds: ${n} of 4`; },
+    if (this.yard) return 'Practice yard'; if (this.bossUp) return G.level.say.foe; if (!this.locked) return G.level.say.enter; const n = G.bases.filter(b => b.id && b.id < 6 && !b.owner).length; return `Take strongholds: ${n} of 4`; },
   update(dt) {
     G.field.update(dt);
     this.t += dt; this.wave -= dt; const C = G.crowd, H = G.hero; if (this.yard) { H.gauge = Math.min(100, H.gauge + dt * 12); if (this.wave <= 0) { this.wave = .5; if (C.count[1] < 24) for (let i = 0; i < 4; i++) this.dummy(rand(40) | 0); } return; } if (this.boonIn > 0 && (this.boonIn -= dt) <= 0) this.offer();
     if (this.wave <= 0) { this.wave = 2.4; for (const T of [0, 1]) { const cap = T ? 400 : 120, own = G.bases.filter(b => b.owner === T && (T || b.id !== 6)); const src = own.filter(b => b.link.some(l => G.bases[l].owner !== T)); const n = Math.round((T ? 8 : 6) * (T ? 1.4 - G.morale / 125 : .6 + G.morale / 125)); if (src.length && C.count[T] < cap) { const b = pick(src), g = this.nextGoal(b.id, T); if (g >= 0) for (let i = 0; i < n; i++) C.spawn(T, b.x + rand(-5, 5), b.z + rand(-5, 5), rand() < .06 ? 1 : rand() < .1 ? 2 : rand() < .09 ? 3 : rand() < .1 ? 4 : 0, -1, g); } } }
     for (const b of G.bases) {
       b.gt -= dt; if (b.gt > 0) continue; b.gt = .5; const e = C.countNear(1, b.x, b.z, b.r), a = C.countNear(0, b.x, b.z, b.r), here = Math.hypot(H.x - b.x, H.z - b.z) < b.r + 3;
-      if (b.owner === 1) { if (b.id === 6) { if (!this.locked && here && !this.bossUp) { this.bossUp = true; const o = new Officer('boss', 1, b.x, b.z + 6, { home: 6 }); this.focus = o; G.hud.banner(o.name, o.d.say); G.audio.tempest(); } continue; } if (b.def > 0 && e < 46 && C.count[1] < 440) { this.guard(b); this.guard(b); }; if (b.def <= 0 && !b.cap) { const id = BOSSES[b.id] || 'captain', o = b.cap = new Officer(id, 1, b.x, b.z + 4, { home: b.id }); if (id === 'captain') o.name = 'Warden of ' + b.name; if (here) { this.focus = o; G.hud.banner(o.name, o.d.say || 'The commander steps forward'); } } }
+      if (b.owner === 1) { if (b.id === 6) { if (!this.locked && here && !this.bossUp) { this.bossUp = true; const o = new Officer(G.level.boss, 1, b.x, b.z + 6, { home: 6 }); this.focus = o; G.hud.banner(o.name, o.d.say); G.audio.tempest(); } continue; } if (b.def > 0 && e < 46 && C.count[1] < 440) { this.guard(b); this.guard(b); }; if (b.def <= 0 && !b.cap) { const id = G.level.cast[b.id] || 'captain', o = b.cap = new Officer(id, 1, b.x, b.z + 4, { home: b.id }); if (id === 'captain') o.name = 'Warden of ' + b.name; if (here) { this.focus = o; G.hud.banner(o.name, o.d.say || 'The commander steps forward'); } } }
       else { const n = e - a - (here ? 14 : 0); if (n > 3) { const home = b.id === 0; b.def -= Math.min(4, 1 + n * .12) * (home ? .22 * G.diff.dmg + .08 : 1);
         // Home gives plenty of notice and raises defenders before it can fall.
         if (home && b.def < 75 && C.count[0] < 170) for (let i = 0; i < 2; i++) C.spawn(0, b.x + rand(-6, 6), b.z + rand(-6, 6), rand() < .12 ? 1 : 0, 0);
-        if (home && b.def < (b.cry ?? 60)) { b.cry = b.def - 25; G.hud.banner('Lanternrest is falling', 'Return home or the battle is lost'); G.audio.tell(true); }
+        if (home && b.def < (b.cry ?? 60)) { b.cry = b.def - 25; G.hud.banner(G.level.say.falling, 'Return home or the battle is lost'); G.audio.tell(true); }
         if (b.def < 60 && !b.warn) { b.warn = true; G.hud.note(b.name + ' is under attack', 'Send them back'); } if (b.def <= 0) { b.warn = false; this.capture(b, 1); } } else { b.def = Math.min(100, b.def + 1.5); if (b.def > 90) b.cry = 60; if (b.def > 90) b.warn = false; } }
     }
   },
@@ -197,7 +205,7 @@ function combo(char, seq, each) {
   while ((S.length || input.q.length || H.st !== 'free' || H.y > 0) && t < 14) { if (!S.length && !input.q.length) input.held.guard = false; if (S.length && input.q.length < 2 && !(input.buf.jump > 0 || input.buf.dash > 0) && (n === 0 || t - n > .16)) { const k = S.shift(); if (k === 'L' && H.y > 0 && H.vy > 6) { S.unshift(k); } else { input.press({ L: 'light', H: 'heavy', D: 'dash', J: 'jump' }[k], 'b'); n = t; } } if (input.held.heavy && t - n > (hold ? .9 : .05)) { input.release('heavy', 'b'); hold = 0; } tick(); } input.held.guard = false; draw();
   return { char, seq, moves: out, time: +t.toFixed(2), hits: H.stats.best, ko: G.ko - ko };
 }
-window.BB = { PATH, LIT, composer, renderer, combo, BOONS, G, sel, cam, game, input, title, frame, step, view, run(sec, dt = 1 / 30) { for (let t = 0; t < sec && G.mode === 'play'; t += dt) { input.age(dt); step(dt); view(dt); } G.hud.update(); draw(); } };
+window.BB = { PATH, LIT, LEVELS, enter, composer, renderer, combo, BOONS, G, sel, cam, game, input, title, frame, step, view, run(sec, dt = 1 / 30) { for (let t = 0; t < sec && G.mode === 'play'; t += dt) { input.age(dt); step(dt); view(dt); } G.hud.update(); draw(); } };
 armory.init({ game, sel, input, title }); phone.init(input, picture, setPicture); if (PHONE) setPicture(picture);
 title();
 if (new URLSearchParams(location.search).has('bot')) { G.bot = true; game.start(); } requestAnimationFrame(loop);
