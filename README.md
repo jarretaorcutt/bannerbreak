@@ -96,6 +96,10 @@ Made by [Jarret Orcutt](https://jarretaorcutt.github.io/) with Claude Opus 5.6
 Bannerbreak uses [three.js](https://threejs.org), which is also under the MIT License.
 See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
 
+## Build your own prototype
+
+Curious how to go from a game idea to one playable interaction? Try Jarret’s [prototype exercise and AI project coaching](https://jarretaorcutt.github.io/ai-tutoring/building-with-ai/).
+
 ## License
 
 [MIT](LICENSE). Use it, change it and share it, and keep the license notice with it.
