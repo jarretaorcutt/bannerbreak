@@ -1,0 +1,23 @@
+BANNERBREAK
+
+Open index.html. That is all: there is nothing to install, and it works offline.
+Use a current version of Chrome, Edge, Firefox or Safari.
+Keep index.html and game.js in the same folder.
+
+                  Keyboard and mouse       PS5 controller
+Move, look        WASD, mouse              Left stick, right stick
+Light, heavy      Left, right mouse        Square, Triangle
+                  (or J, K)
+Dash              Shift                    Circle
+Guard             F or Q                   L1 or L2
+Jump              Space                    Cross
+Tempest           R, when the gauge is full    R2
+Lock on           E or Tab                 R1 or R3
+Mount, use        G                        D-pad up
+Move list         M                        Press the touchpad
+
+A black glint means guard or dodge at the last moment.
+A red glint cannot be guarded. Dodge it.
+
+Free under the MIT License. See LICENSE.txt and THIRD_PARTY_NOTICES.txt.
+Source: https://github.com/jarretaorcutt/bannerbreak

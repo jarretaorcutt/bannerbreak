@@ -1,0 +1,40 @@
+{
+  "name": "bannerbreak",
+  "version": "1.0.0",
+  "description": "One warrior against an army of living ink. A 3D action game for the browser, with every model, move and sound generated in code.",
+  "private": true,
+  "license": "MIT",
+  "author": "jarretaorcutt (https://github.com/jarretaorcutt)",
+  "contributors": [
+    "Claude Opus 5.6 (Anthropic)",
+    "Codex, Astra 6.3 (OpenAI)"
+  ],
+  "homepage": "https://jarretaorcutt.github.io/bannerbreak/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jarretaorcutt/bannerbreak.git"
+  },
+  "keywords": [
+    "game",
+    "action",
+    "hack-and-slash",
+    "browser-game",
+    "threejs",
+    "webgl",
+    "gamepad",
+    "procedural",
+    "ink"
+  ],
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=game.js",
+    "start": "npm run build && node serve.mjs",
+    "check": "node tools/check.mjs && node tools/moves.mjs",
+    "pack": "npm run build && node tools/pack.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

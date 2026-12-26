@@ -1,0 +1,15 @@
+// How different are a hero's combos from one another?   node tools/moves.mjs sael   (or several names)
+// Lists clips used by more than one string, strings whose movement is nearly the same (0 identical, under LIMIT too close), and named moves with no brushwork of their own. Exits 1 if anything is wrong.
+import { build } from 'esbuild'; import { pathToFileURL } from 'node:url'; import { resolve } from 'node:path'; import { mkdirSync, writeFileSync, unlinkSync } from 'node:fs';
+const LIMIT = +(process.env.LIMIT || .3), names = process.argv.slice(2); let bad = 0; mkdirSync('out', { recursive: true });
+for (const n of names.length ? names : ['sael', 'brannoch', 'ione']) {
+  const r = await build({ stdin: { contents: `export { default as M } from './src/moves/${n}.js'; export { flow, read, at } from './src/body.js'; export { CL as CLIPS } from './src/rig.js';`, resolveDir: '.' }, bundle: true, format: 'esm', write: false, logLevel: 'error' }), f = resolve('out', `mv-${process.pid}-${n}.mjs`); writeFileSync(f, r.outputFiles[0].text);
+  globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({}) }) }) }; const { M, flow, read, at, CLIPS } = await import(pathToFileURL(f).href); unlinkSync(f);
+  const L = [], TAU = Math.PI * 2; for (const w of ['ground', 'air']) for (const [k, v] of Object.entries(M[w] || {})) { let c = v.clip; if (typeof c === 'string') c = CLIPS[c]; if (typeof c === 'function') c = c(); L.push({ id: w + ' ' + k, name: v.name || '', v, c }); }
+  // Movement as numbers: where back, limbs and turns are at twelve moments, each joint weighted by how much of the outline it moves
+  const J = [['hips', 1.6], ['spine', 1.4], ['chest', .8], ['armL', .7], ['armR', .7], ['foreL', .3], ['foreR', .3], ['legL', .8], ['legR', .8], ['shinL', .35], ['shinR', .35]], sig = c => { const q = flow(c), S = []; for (let i = 0; i < 12; i++) { const u = i / 11, y = j => read(q, j, u); for (const [b, w] of J) for (let a = 0; a < 3; a++) S.push(y(at(b) + a) * w); S.push(y(at('footL') - 24 + 5) * 0); } return S; };
+  for (const e of L) e.s = sig(e.c); const dist = (a, b) => Math.sqrt(a.s.reduce((t, v, i) => t + (v - b.s[i]) ** 2, 0) / a.s.length), by = new Map(); for (const e of L) by.set(e.c, [...(by.get(e.c) || []), e]);
+  const same = [...by.values()].filter(a => a.length > 1), near = []; for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) if (L[i].c !== L[j].c) { const d = dist(L[i], L[j]); if (d < LIMIT) near.push([d, L[j], L[i]]); } near.sort((a, b) => a[0] - b[0]); const dry = L.filter(e => e.name && !e.v.ink), S = e => `${e.id}${e.name ? ' (' + e.name + ')' : ''}`;
+  console.log(`\n${n}: ${L.length} moves, ${by.size} clips`); for (const a of same) console.log('  same clip: ' + a.map(S).join(', ')); for (const [d, a, b] of near) console.log(`  too close ${d.toFixed(2)}: ${S(a)} / ${S(b)}`); if (dry.length) console.log(`  no brushwork (${dry.length}): ` + dry.map(S).join(', ')); if (!same.length && !near.length && !dry.length) console.log('  all different'); bad += same.length + near.length + dry.length;
+}
+process.exit(bad ? 1 : 0);
