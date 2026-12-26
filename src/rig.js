@@ -245,9 +245,11 @@ const FORGE = {
   lamppost(k) {
     rod(k, IRON, .042, -1.42, .82); wrapped(k, ROPE, .055, -.42, .02, 7); butt(k); for (const y of [-.7, -1.05, .4]) k.add(cy(.06, .06, .06, 8), BLACK, 0, y, 0); k.add(cy(.11, .06, .16, 8), BLACK, 0, -1.42, 0); for (const s of [1, -1]) k.add(pull([[0, -1.1, s * .04], [0, -1.18, s * .2], [0, -1.32, s * .22]], .022, { n: 5, m: 7 }), BLACK); lantern(k, 0, -1.76, 0, .22, .5); for (let i = 0; i < 4; i++) { const a = i * 1.571 + .785; k.add(cy(.014, .014, .56, 5), BLACK, Math.sin(a) * .235, -1.76, Math.cos(a) * .235); } k.add(cy(.26, .18, .07, 8), BLACK, 0, -2.06, 0); k.add(cy(.16, .02, .12, 8), BLACK, 0, -2.14, 0); return 2.2;
   },
-  // Paper Moon: a crescent cut from one sheet, with a small flame sitting in it
+  // Paper Moon: a crescent of stretched paper over bamboo ribs, with a small flame hung between its horns
   papermoon(k) {
-    links(k); const y = -1.22, P = []; for (let i = 0; i <= 14; i++) { const a = -2.3 + i / 14 * 4.6; P.push([Math.cos(a) * -.34 + .04, Math.sin(a) * .34]); } for (let i = 0; i <= 14; i++) { const a = 2.05 - i / 14 * 4.1; P.push([Math.cos(a) * -.245 + .13, Math.sin(a) * .25]); } k.add(ext(outline(P.map(([z, v]) => [z, v])), .05, .008), wash(0xf6f2e6, { e: 1 }), 0, y, 0, 0, -1.571); k.add(cy(.05, .07, .05, 8), BLACK, 0, y + .33, 0); lantern(k, 0, y - .02, .08, .085, .16); tassel(k, BLACK, 0, y - .33, 0, .1, .022); return 1.52;
+    links(k); const y = -1.2, R = .27, at = a => [0, y + Math.cos(a) * R, -Math.sin(a) * R], P = []; for (let i = 0; i <= 8; i++) P.push(at(.62 + i / 8 * 5.04)); k.add(pull(P, .15, { n: 8, m: 18, root: .12, tip: .04, at: .5, flat: .8, side: [1, 0, 0] }), wash(0xf6f2e6, { e: 1 }));
+    for (let i = 1; i < 8; i++) { const u = i / 8, a = .62 + u * 5.04, [, py, pz] = at(a); k.add(to(.146 * Math.pow(Math.sin(Math.PI * u), .8) + .012, .006, 3, 10), IRON, 0, py, pz, a, 0, 0); } // ribs
+    k.add(cy(.05, .06, .07, 8), BLACK, 0, y + .32, 0); k.add(cy(.008, .008, .3, 4), BLACK, 0, y + .16, 0); lantern(k, 0, y - .02, 0, .075, .14); tassel(k, BLACK, 0, y - .38, 0, .1, .022); return 1.55;
   },
   spear(k) { // a reed pen longer than he is, cut to a split nib
     rod(k, LINEN, .026, -1.4, .86, 7); for (const y of [-1, -.55, -.1, .4]) k.add(cy(.034, .034, .025, 8), INK, 0, y, 0); k.add(pull([[0, .8, 0], [0, 1, -.03], [.02, 1.15, -.12]], .05, { m: 5 }), { ...INK, dry: .5 }); k.add(cy(.05, .032, .16, 8), INK, 0, -1.42, 0);
