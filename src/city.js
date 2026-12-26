@@ -117,7 +117,7 @@ export class City extends Field {
   // Lantern Square: stand in the middle and haul the Great Lantern up
   square(b, dt) {
     const H = G.hero, K = G.crowd, d = away(H, b.x, b.z), here = d < 9.5 && H.alive; this.holding = false;
-    if (b.owner && this.raised < 1 && !b.cap) { if (here) { this.holding = true; this.raised += dt / 15; if (rand() < dt * 5) G.audio.tick?.(); } else if (d > b.r + 6) this.raised = Math.max(0, this.raised - dt / 40); if (this.raised >= 1) this.hoist(b); } if (!b.owner && this.raised < 1) { this.raised = 1; this.lift(); }
+    if (b.owner && this.raised < 1 && !b.cap) { if (here) { this.holding = true; const q = this.raised * 4 | 0; this.raised += dt / 15; if ((this.raised * 4 | 0) > q) G.audio.chime(); } else if (d > b.r + 6) this.raised = Math.max(0, this.raised - dt / 40); if (this.raised >= 1) this.hoist(b); } if (!b.owner && this.raised < 1) { this.raised = 1; this.lift(); }
     if (b.owner && this.raised >= 1 && this.lost4) { this.raised = 0; this.lost4 = false; this.lift(); } b.floor = b.owner && this.raised < 1 ? 55 : 0; const g = this.big; if (g) { g.y = damp(g.y, 3.4 + Math.min(1, this.raised) * 4.2, 3, dt); g.ry += dt * .15; }
     if ((this.wakes -= dt) <= 0) { this.wakes = b.owner ? 27 : 22; const T = b.owner, n = G.game.nextGoal(4, T); if (n >= 0 && K.count[T] < (T ? 390 : 150)) { const a = Math.atan2(BASES[n].x - b.x, BASES[n].z - b.z); for (let i = 0; i < (T ? 9 : 12); i++) K.spawn(T, b.x + Math.sin(a) * (b.r - 3 + i * .5) + rand(-2, 2), b.z + Math.cos(a) * (b.r - 3 + i * .5), i === 4 ? 1 : 0, -1, n); } }
   }
