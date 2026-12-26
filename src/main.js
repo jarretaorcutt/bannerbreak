@@ -1,3 +1,4 @@
+import { scroll, mark } from './scroll.js';
 import { PATH } from './stroke.js';
 import { SEE } from './rig.js';
 import * as THREE from 'three';
@@ -17,7 +18,7 @@ import { Coach } from './coach.js';
 import { prefs, keepPrefs, marks } from './strings.js';
 import { Hud } from './hud.js';
 import { BOONS } from './boons.js';
-import { armory } from './armory.js';
+import { armory, WEAPONS } from './armory.js';
 import { Field } from './field.js';
 import { City } from './city.js';
 import { LEVELS, useMap } from './levels.js';
@@ -98,7 +99,7 @@ const game = G.game = {
     // Nobody loses in the yard: back up with full health.
     if (this.yard) { const H = G.hero; H.alive = true; H.hp = H.maxHp; H.st = 'down'; H.t = 0; H.inv = 2; G.hud.yardSay('Back on your feet.', 'miss'); return; }
     if (this.over) return; this.over = true; G.slow = 1.8; G.audio.fanfare(win); this.endT = 2.6; this.win = win; this.why = why; if (win) { G.hero.inv = 99; G.hero.rig.play('victory', 1.2); G.hero.st = 'victory'; for (let i = 0; i < G.crowd.on.length; i++) if (G.crowd.on[i] && G.crowd.team[i] && !G.crowd.dead[i]) G.crowd.hurt(i, 9999, { kx: 0, kz: 0, kb: 1, up: 4, src: 'unit' }); } },
-  finish() { G.mode = 'result'; document.exitPointerLock?.(); const h = G.hero, m = this.t / 60, s = (this.win ? 40 : 0) + clamp(G.ko / 12, 0, 30) + clamp(20 - h.taken / 90, 0, 20) + clamp(h.stats.parry + h.stats.dodge, 0, 10) + (m < 14 ? 5 : 0), rank = s > 88 ? 'S' : s > 70 ? 'A' : s > 52 ? 'B' : s > 30 ? 'C' : 'D'; G.hud.result(this.win, this.why, [['Struck out', G.ko], ['Time', `${m | 0}:${String(this.t % 60 | 0).padStart(2, '0')}`], ['Best hit chain', h.stats.best], ['Perfect guards', h.stats.parry], ['Clean dodges', h.stats.dodge], ['Sunders', h.stats.sunder], ['Damage taken', Math.round(h.taken)]], rank); },
+  finish() { G.mode = 'result'; document.exitPointerLock?.(); const h = G.hero, m = this.t / 60, s = (this.win ? 40 : 0) + clamp(G.ko / 12, 0, 30) + clamp(20 - h.taken / 90, 0, 20) + clamp(h.stats.parry + h.stats.dodge, 0, 10) + (m < 14 ? 5 : 0), rank = s > 88 ? 'S' : s > 70 ? 'A' : s > 52 ? 'B' : s > 30 ? 'C' : 'D'; if (this.win && !G.bot && !this.testing) mark(G.level.id, rank, sel.diff, Object.keys(DIFFS)); G.hud.result(this.win, this.why, [['Struck out', G.ko], ['Time', `${m | 0}:${String(this.t % 60 | 0).padStart(2, '0')}`], ['Best hit chain', h.stats.best], ['Perfect guards', h.stats.parry], ['Clean dodges', h.stats.dodge], ['Sunders', h.stats.sunder], ['Damage taken', Math.round(h.taken)]], rank); },
 };
 // The coach watches the strings: it starts with every battle, and runs the practice yard.
 G.coach = new Coach(); const plainStart = game.start; game.start = function (yard) { this.testing = false; plainStart.call(this, yard); G.coach.begin(this.yard); };
@@ -163,7 +164,8 @@ let easeT = 0, eased = 0, was = 1, easeEnd = false; function quality(dt) {
   slowT = avg > 18.2 ? slowT + dt : 0; if (!easeEnd && slowT > 2 && ratio > .71) { eased = avg; was = ratio; ratio = Math.max(.7, ratio - .2); slowT = 0; resize(); }
 }
 let felt = 0; function frame(dt) { if (G.shake > felt + .08) input.rumble(G.shake * .9, 90 + G.shake * 200); felt = G.shake; if (!G.bot) input.update(dt); else input.age(dt); step(dt); view(dt); G.hud.update(); phone.update(); draw(); }
-const menu = () => G.hud.menu(sel, id => { sel.char = id; game.reset(); G.crowd.clear(); menu(); }, id => { sel.diff = id; G.diff = DIFFS[id]; menu(); });
+const unroll = scroll($('#maps'), id => { if (id === G.level.id) return; sel.level = id; unroll(sel); setTimeout(() => { if (G.mode !== 'title' || sel.level !== id) return; enter(id); title(); $(`#maps [data-id="${id}"]`)?.focus(); }, 40); }, DIFFS); // the panel opens first, then the world behind it changes
+const menu = () => { unroll(sel); G.hud.menu(sel, id => { sel.char = id; game.reset(); G.crowd.clear(); menu(); }, id => { sel.diff = id; G.diff = DIFFS[id]; menu(); }); };
 const title = () => { cam.snap = true; G.mode = 'title'; game.yard = false; game.reset(); for (const o of G.officers) o.dispose(); G.officers.length = 0; G.hud.show('title'); menu(); $('#go').focus(); };
 const pause = () => { if (G.mode === 'play' && !game.over) { G.coach.stop(); G.mode = 'pause'; showPause(); document.exitPointerLock?.(); } else if (G.mode === 'pause') { if ($('#moves').hidden) resume(); else back(); } }, resume = () => { G.mode = 'play'; G.hud.show(null); input.clear(); input.lockPointer(); };
 const showPause = (at = '#resume') => { G.hud.show('pause'); $('#yreset').hidden = !game.yard; $('#quit').textContent = game.yard ? 'Leave the yard' : 'Leave battle'; $(at).focus(); };
@@ -205,7 +207,7 @@ function combo(char, seq, each) {
   while ((S.length || input.q.length || H.st !== 'free' || H.y > 0) && t < 14) { if (!S.length && !input.q.length) input.held.guard = false; if (S.length && input.q.length < 2 && !(input.buf.jump > 0 || input.buf.dash > 0) && (n === 0 || t - n > .16)) { const k = S.shift(); if (k === 'L' && H.y > 0 && H.vy > 6) { S.unshift(k); } else { input.press({ L: 'light', H: 'heavy', D: 'dash', J: 'jump' }[k], 'b'); n = t; } } if (input.held.heavy && t - n > (hold ? .9 : .05)) { input.release('heavy', 'b'); hold = 0; } tick(); } input.held.guard = false; draw();
   return { char, seq, moves: out, time: +t.toFixed(2), hits: H.stats.best, ko: G.ko - ko };
 }
-window.BB = { PATH, LIT, LEVELS, enter, composer, renderer, combo, BOONS, G, sel, cam, game, input, title, frame, step, view, run(sec, dt = 1 / 30) { for (let t = 0; t < sec && G.mode === 'play'; t += dt) { input.age(dt); step(dt); view(dt); } G.hud.update(); draw(); } };
+window.BB = { WEAPONS, PATH, LIT, LEVELS, enter, composer, renderer, combo, BOONS, G, sel, cam, game, input, title, frame, step, view, run(sec, dt = 1 / 30) { for (let t = 0; t < sec && G.mode === 'play'; t += dt) { input.age(dt); step(dt); view(dt); } G.hud.update(); draw(); } };
 armory.init({ game, sel, input, title }); phone.init(input, picture, setPicture); if (PHONE) setPicture(picture);
 title();
 if (new URLSearchParams(location.search).has('bot')) { G.bot = true; game.start(); } requestAnimationFrame(loop);

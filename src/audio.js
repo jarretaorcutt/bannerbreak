@@ -3,20 +3,21 @@
 // Mixing: blows share one gentle bus that thins itself out when crowded, warnings go round it and push the rest down, a limiter guards the end.
 import { G, clamp, rand } from './state.js';
 import { BOOK, RATE, flute, hz } from './timbre.js';
-import { BEAT, FORM, TURN, CHORD, UNDER, SKINS, LAYERS } from './score.js';
+import { BEAT, SCORES, TURN, UNDER, SKINS, LAYERS } from './score.js';
 const TRIM = { music: 1.9, ink: .34 }; // the balance of the whole game: the music carries, the ink sits around it
-const HALF = BEAT / 2, SECTION = 64, LOOK = .3, VOICES = 16, REACH = { C: 3, D: 2, F: 3, G: 2, A: 2 }; // REACH: semitones up to each note from the one below it in the scale
+const HALF = BEAT / 2, SECTION = 64, LOOK = .3, VOICES = 16;
 const PAN = { string: .1, wind: -.2, under: -.12, skin: 0, bow: .15, bed: 0, bowl: -.05 }, WET = { string: .5, wind: .6, under: .35, skin: .22, bow: .4, bed: .1, bowl: .5 };
-FORM.forEach((s, i) => { for (const w of ['flute', 'again']) s[w].forEach((q, j) => { q.name = `wind ${i} ${w} ${j}`; BOOK[q.name] = () => flute(q, BEAT, i * 20 + j + (w === 'again' ? 10 : 1)); }); }); TURN.good.flute.name = 'wind good'; BOOK['wind good'] = () => flute(TURN.good.flute, BEAT, 99);
+for (const id in SCORES) SCORES[id].form.forEach((s, i) => { for (const w of ['flute', 'again']) s[w].forEach((q, j) => { q.name = `wind ${id} ${i} ${w} ${j}`; BOOK[q.name] = () => flute(q, BEAT, i * 20 + j + (w === 'again' ? 10 : 1)); }); }); TURN.good.flute.name = 'wind good'; BOOK['wind good'] = () => flute(TURN.good.flute, BEAT, 99);
 // Sounds are worked out once, a few milliseconds at a time while the title is up. Anything wanted sooner is made on the spot.
 const bufs = {}, sound = k => { if (!bufs[k]) { const y = BOOK[k](), b = bufs[k] = new AudioBuffer({ length: y.length, sampleRate: RATE, numberOfChannels: 1 }); b.copyToChannel(y, 0); } return bufs[k]; };
 const noiseBuffer = () => { const y = new Float32Array(RATE).map(() => Math.random() * 2 - 1), b = new AudioBuffer({ length: RATE, sampleRate: RATE, numberOfChannels: 1 }); b.copyToChannel(y, 0); return b; };
 export function prepare(done) { const L = Object.keys(BOOK); const go = () => { const t = performance.now(); while (L.length && performance.now() - t < 6) sound(L.shift()); if (L.length) setTimeout(go, 24); else done?.(); }; setTimeout(go, 300); }
 export class Audio {
   constructor() {
-    this.heat = 0; this.last = {}; this.vol = { sfx: .8, music: .55 }; this.ends = []; this.pick = {}; this.busy = this.busyT = 0; this.state = 0; this.step = 0; this.root = 'D';
+    this.heat = 0; this.last = {}; this.vol = { sfx: .8, music: .55 }; this.ends = []; this.pick = {}; this.busy = this.busyT = 0; this.state = 0; this.step = 0; this.root = 'D'; this.sc = SCORES.valley;
     if (typeof AudioBuffer === 'undefined') return; prepare(); const wake = () => { if (G.bot !== 'fast') this.start(); }; for (const e of ['pointerdown', 'keydown', 'click']) addEventListener(e, wake, { once: true }); // browsers allow sound only after a press
   }
+  level(id) { const s = SCORES[id] || SCORES.valley; if (s === this.sc) return; this.sc = s; this.step = 0; this.turn = this.pend = null; this.root = 'D'; } // each level has its own piece; what is already ringing dies away
   start() { if (this.ctx) { this.ctx.resume(); return; } const AC = window.AudioContext; if (!AC) return; this.build(new AC()); setInterval(() => this.tick(), 60); document.addEventListener('visibilitychange', () => document.hidden ? this.ctx.suspend() : this.ctx.resume()); }
   build(c) {
     this.ctx = c; const gain = (v, ...to) => { const g = c.createGain(); g.gain.value = v; for (const t of to) g.connect(t); return g; }, comp = (th, ratio, at, rel, to) => { const k = c.createDynamicsCompressor(); k.threshold.value = th; k.ratio.value = ratio; k.knee.value = 10; k.attack.value = at; k.release.value = rel; k.connect(to); return k; }, soft = (f, to) => { const l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = f; l.Q.value = -3; l.connect(to); return l; };
@@ -64,7 +65,7 @@ export class Audio {
     this.ink(this.vary('press ' + k, 4), 1.1 * (.8 + .45 * size) * g * Math.sqrt(m), { pan, rate: 1.06 - .22 * size }); if (this.depth() > 2) this.accent();
   }
   // A long string may close on one soft note of the chord that is already sounding, on the next eighth, and seldom
-  accent() { if (this.turn || this.pend || !this.gate('f', 6)) return; const C = CHORD[this.root], n = this.ctx.currentTime + .03; let t = this.next; while (t - HALF > n) t -= HALF; while (t < n) t += HALF; this.voice('silk ' + C[Math.random() < .5 ? 2 : 4], .34, this.layer.under, { t }); }
+  accent() { if (this.turn || this.pend || !this.gate('f', 6)) return; const C = this.sc.chord[this.root], n = this.ctx.currentTime + .03; let t = this.next; while (t - HALF > n) t -= HALF; while (t < n) t += HALF; this.voice('silk ' + C[Math.random() < .5 ? 2 : 4], .34, this.layer.under, { t }); }
   // A soldier bursting back into ink. A handful at once is one bigger splash.
   shatter(x, z, n = 1) { const g = this.far(x, z); if (!g || !this.gate('s', .1)) return; const m = this.room(1); if (!m) return; const many = n > 3, k = clamp(Math.log2(n) / 5, 0, 1); this.ink(many ? this.vary('gush', 4) : this.vary('burst', 7), (many ? .5 : .32) * (1 + .3 * k) * g * m, { pan: this.side(x, z), rate: rand(.9, 1.12) * (1 - .15 * k) }); }
   // A soldier splitting but not yet broken: a dry crease, so it can be told from a burst
@@ -108,20 +109,20 @@ export class Audio {
   // Layers come and go only at bar lines, one step at a time, over a second or two
   bar(b, t) {
     const x = this.heat * 3, was = this.state; if (x > was + .55) this.state++; else if (x < was - .55) this.state--; if (this.state !== was || !b) for (const k in this.layer) this.layer[k].gain.setTargetAtTime(LAYERS[k][this.state], t, this.state > was ? .7 : 1.6);
-    if (b % 4 === 0) this.breath.gain.setTargetAtTime(.3, t, 2.2); if (b % 4 === 2) this.breath.gain.setTargetAtTime(.05, t, 2.2); if (b === 0 || (b === 4 && this.state < 2)) this.voice('bowl', .3, this.layer.bowl, { t }); if (this.state === 3) this.voice('bow', .4, this.layer.bow, { t, rate: hz(CHORD[this.root][0]) / 110 });
+    if (b % 4 === 0) this.breath.gain.setTargetAtTime(.3, t, 2.2); if (b % 4 === 2) this.breath.gain.setTargetAtTime(.05, t, 2.2); if (b === 0 || (b === 4 && this.state < 2)) this.voice('bowl', .3, this.layer.bowl, { t }); if (this.state === 3) this.voice('bow', .4, this.layer.bow, { t, rate: hz(this.sc.chord[this.root][0]) / 110 });
   }
   eighth(s, t) {
-    const sec = (s / SECTION | 0) % FORM.length, again = (s / SECTION / FORM.length | 0) % 2, S = FORM[sec], i = s % SECTION, b = i >> 3, at = i % 8 / 2, B = i / 2, L = this.layer; this.root = this.turn ? this.turn.root : S.roots[b]; if (!(i % 8)) this.bar(b, t);
-    if (this.pend && !(s % 2)) { this.turn = { ...TURN[this.pend], at: s }; this.pend = null; this.root = this.turn.root; this.wind?.gain.cancelScheduledValues(t); this.wind?.gain.setTargetAtTime(0, t, .15); }
+    const sec = (s / SECTION | 0) % this.sc.form.length, again = (s / SECTION / this.sc.form.length | 0) % 2, S = this.sc.form[sec], i = s % SECTION, b = i >> 3, at = i % 8 / 2, B = i / 2, L = this.layer; this.root = this.turn ? this.turn.root : S.roots[b]; if (!(i % 8)) this.bar(b, t);
+    if (this.pend && !(s % 2)) { this.turn = { ...this.sc.turn[this.pend], at: s }; this.pend = null; this.root = this.turn.root; this.wind?.gain.cancelScheduledValues(t); this.wind?.gain.setTargetAtTime(0, t, .15); }
     if (this.turn && s - this.turn.at >= 16) this.turn = null; const T = this.turn, q = T ? (s - T.at) / 2 : B; for (const e of (T || S).string) if (e.b >= q && e.b < q + .5) this.silk(e, t + (e.b - q) * BEAT);
     for (const p of T ? T.flute ? [T.flute] : [] : again ? [...S.flute, ...S.again] : S.flute) if (p[0][0] >= q && p[0][0] < q + .5) { this.wind = this.voice(p.name, .4, L.wind, { t: t + (p[0][0] - q) * BEAT }); this.wind.gain.setValueAtTime(.4, t); }
     if (T) for (const [e, v] of T.skin) if (e === q) this.voice(this.vary('low skin', 3), v / 9 * .8, L.skin, { t });
-    const U = UNDER[this.state], K = SKINS[this.state]; for (const [e, n, v] of U[b % U.length]) if (e === at) this.voice('silk ' + CHORD[this.root][n], v / 9 * rand(.42, .5), L.under, { t: t + rand(.012) });
+    const U = UNDER[this.state], K = SKINS[this.state]; for (const [e, n, v] of U[b % U.length]) if (e === at) this.voice('silk ' + this.sc.chord[this.root][n], v / 9 * rand(.42, .5), L.under, { t: t + rand(.012) });
     for (const [e, k, v] of K[b % K.length]) if (e >= at && e < at + .5) this.voice(this.vary(k === 'swish' ? k : k + ' skin', 3), v / 9 * (k === 'swish' ? .28 : .85) * rand(.9, 1.05), L.skin, { t: t + (e - at) * BEAT + rand(.006) });
   }
   // One plucked note of the tune. / slides up into it from the note below, ~ lets it sway while it rings
   silk({ n, v, up, shake, air }, t) {
-    const r = 2 ** (rand(-2, 2) / 1200); let curve; if (up || shake) { curve = new Float32Array(300); for (let i = 0; i < 300; i++) { const x = i / 100, a = up ? -REACH[n[0]] * (x < .1 ? 1 : x > .19 ? 0 : .5 + .5 * Math.cos(Math.PI * (x - .1) / .09)) : 0, w = shake ? .09 * Math.sin(29 * (x - .5)) * clamp((x - .5) * 1.5, 0, 1) * (1 - x / 3) : 0; curve[i] = r * 2 ** ((a + w) / 12); } }
+    const r = 2 ** (rand(-2, 2) / 1200); let curve; if (up || shake) { curve = new Float32Array(300); for (let i = 0; i < 300; i++) { const x = i / 100, a = up ? -this.sc.reach[n[0]] * (x < .1 ? 1 : x > .19 ? 0 : .5 + .5 * Math.cos(Math.PI * (x - .1) / .09)) : 0, w = shake ? .09 * Math.sin(29 * (x - .5)) * clamp((x - .5) * 1.5, 0, 1) * (1 - x / 3) : 0; curve[i] = r * 2 ** ((a + w) / 12); } }
     this.voice((air ? 'air ' : 'silk ') + n, v * (air ? .5 : .62), this.layer.string, { t: t + (up ? 0 : rand(.012)), rate: r, curve });
   }
 }

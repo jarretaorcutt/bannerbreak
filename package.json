@@ -28,7 +28,7 @@
   "scripts": {
     "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=game.js",
     "start": "npm run build && node serve.mjs",
-    "check": "node tools/check.mjs && node tools/moves.mjs",
+    "check": "node tools/check.mjs && node tools/city.mjs && node tools/moves.mjs",
     "pack": "npm run build && node tools/pack.mjs"
   },
   "dependencies": {

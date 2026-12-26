@@ -32,7 +32,7 @@ const ROLES = {
   5: ['Kites drop ink from above', 'Its kites rain fire on the Blot near you'],
 };
 const WORTH = { 1: .3, 2: .3, 3: .3, 4: .25, 5: .3 };
-const WORDS = { kind: 'float', march: ['The streets are yours', 'Bring the great lantern to the tower'], there: ['The lantern is at the tower', 'Hold them off while its light breaks the seal'], down: ['The seal burns away', 'Into the Snuffed Tower'], push: 'Bring the great lantern to the tower', hold: 'Hold the lantern at the tower', cart: 'Great lantern', sealed: ['The tower is sealed in the dark', 'The great lantern breaks it, or your own blows'] };
+const WORDS = { kind: 'float', march: ['The streets are yours', 'Bring the great lantern to the tower'], there: ['The lantern is at the tower', 'Hold them off while its light breaks the seal'], down: ['The seal burns away', 'Into the Snuffed Tower'], push: 'Bring the great lantern to the tower', hold: 'Hold the lantern at the tower', cart: 'Great lantern', sealed: ['The tower is sealed in the dark', 'The great lantern breaks it, or your own blows'], open: ['Light the lanterns around him', 'With all six burning he cannot hide'] };
 const REACH = 13, SNUFF = 5;
 
 export class City extends Field {
@@ -57,8 +57,9 @@ export class City extends Field {
     const n = strike({ team: 0, src: mine ? 'hero' : 'unit', x, y: 0, z, yaw: 0, r: 8.5, arc: 3.2, dmg: 26 * Math.sqrt(H.dmg), kb: 9, up: 4, heavy: true, h: 5 });
     if (mine) { H.landed(n, false); H.gain(12); this.lit++; if (this.lit === 1) G.hud.banner('A lantern burns', 'In the light they are only ink. In the dark they are strong'); else if (!l.arena && this.lamps.filter(q => q.road === l.road).every(q => q.lit)) { G.morale = clamp(G.morale + 3, 5, 95); G.hud.note('The whole street is lit', 'The companies walk it gladly'); } }
     if (l.arena) for (const a of G.officers) if (a.alive && a.d.boss && away(a, x, z) < l.reach) { a.brk += 14; a.stagger?.('heavy', .9, { x, z }, 6); }
+    if (l.arena && G.game.bossUp && this.lamps.every(q => !q.arena || q.lit)) { for (const q of this.lamps) if (q.arena) q.reach = 17; for (const a of G.officers) if (a.alive && a.d.boss) { a.brk += 30; a.stagger?.('heavy', 1.4, { x: a.x, z: a.z + .1 }, 0); } G.hud.banner('Nowhere left to hide', 'Every lantern burns. He is weak in the light'); } // all six: the light meets in the middle
   }
-  douse(l, loud = true) { if (!l.lit) return; this.swap(l, false); l.out = 0; l.tg.on = true; if (!this.tg.includes(l.tg)) this.tg.push(l.tg); G.fx.burst(l.x, l.y, l.z, 0x222222, 20, 5, 1.2, 1.1); G.fx.ring(l.x, .15, l.z, 7, CHOIR, .7); G.audio.hit(true, l.x, l.z); if (loud && this.t > (this.noteT || 0)) { this.noteT = this.t + 9; G.hud.note('A lantern is out', 'Snuffers are in the streets'); } }
+  douse(l, loud = true) { if (!l.lit) return; this.swap(l, false); l.out = 0; l.tg.on = true; if (l.arena) for (const q of this.lamps) if (q.arena) q.reach = 8.5; if (!this.tg.includes(l.tg)) this.tg.push(l.tg); G.fx.burst(l.x, l.y, l.z, 0x222222, 20, 5, 1.2, 1.1); G.fx.ring(l.x, .15, l.z, 7, CHOIR, .7); G.audio.hit(true, l.x, l.z); if (loud && this.t > (this.noteT || 0)) { this.noteT = this.t + 9; G.hud.note('A lantern is out', 'Snuffers are in the streets'); } }
   // A patch of light that fades: r metres for t seconds
   pool(x, z, r, t) { this.pools.push({ x, z, r: 0, R: r, t }); if (this.pools.length > 8) this.pools.shift(); }
   shine(dt) {

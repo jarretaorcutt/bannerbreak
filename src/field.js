@@ -400,7 +400,7 @@ export class Field {
   }
   // What the player should know about the stronghold they are standing in
   lesson(b) {
-    if (b.id === 0) return ['', '']; if (b.id === 6) return this.sealed ? this.words.sealed : ['', '']; if (!b.owner) return this.kept(b); if (b.cap) return ['', '']; return this.task(b);
+    if (b.id === 0) return ['', '']; if (b.id === 6) return this.sealed ? this.words.sealed : this.words.open || ['', '']; if (!b.owner) return this.kept(b); if (b.cap) return ['', '']; return this.task(b);
   }
   kept(b) { return [ROLE[b.id][1], b.id === 3 ? 'Use a mirror to burn a line' : b.id === 4 ? 'Use the signal post to turn the march' : '']; }
   task(b) {

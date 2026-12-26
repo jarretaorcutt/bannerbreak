@@ -1,7 +1,7 @@
 // Every sound in the game, worked out from numbers once and kept: silk strings, bamboo flute, skins, a bowl, and ink on paper.
 // Nothing here touches the browser. BOOK maps a name to a function that returns the samples; audio.js asks for them by name.
 export const RATE = 24000; // enough for a soft palette: nothing in it lives above 8 kHz
-const TAU = Math.PI * 2, N = s => Math.round(s * RATE), sin = Math.sin, exp = Math.exp, abs = Math.abs, NAMES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const TAU = Math.PI * 2, N = s => Math.round(s * RATE), sin = Math.sin, exp = Math.exp, abs = Math.abs, NAMES = { C: 0, D: 2, e: 3, E: 4, F: 5, G: 7, A: 9, B: 11 };
 export const hz = n => 440 * 2 ** ((NAMES[n[0]] + 12 * (+n[1] + 1) - 69) / 12);
 const dice = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const seedOf = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h; };
@@ -127,7 +127,7 @@ const knock = (f, r) => { const y = modes(.2, [[f, 1, .11], [f * 1.62, .7, .08],
 
 // ---------------------------------------------------------------- the book of names
 export const BOOK = {}; const put = (name, make) => { BOOK[name] = () => make(seedOf(name)); };
-for (const o of [2, 3, 4, 5]) for (const n of 'CDFGA') { const f = hz(n + o); put('silk ' + n + o, s => silk(f, o < 4 ? 4.2 : 3.4, { seed: s, soft: o < 4 ? .7 : .3, nail: o < 4 ? .15 : .4, t60: o < 4 ? 6 : 5.4 - (o - 4) * .8, hi: o < 4 ? .5 : .8, pos: o < 4 ? .17 : .12 })); }
+for (const o of [2, 3, 4, 5]) for (const n of 'CDeFGA') { const f = hz(n + o); put('silk ' + n + o, s => silk(f, o < 4 ? 4.2 : 3.4, { seed: s, soft: o < 4 ? .7 : .3, nail: o < 4 ? .15 : .4, t60: o < 4 ? 6 : 5.4 - (o - 4) * .8, hi: o < 4 ? .5 : .8, pos: o < 4 ? .17 : .12 })); }
 for (const n of ['A4', 'D5', 'A5']) put('air ' + n, s => silk(hz(n), 3, { seed: s, soft: 1, nail: 0, hi: .16, pos: .33, t60: 4 }));
 for (let i = 0; i < 3; i++) { put('low skin ' + i, s => skin(73.42, 1.3, 1.1, s)); put('mid skin ' + i, s => skin(110, .8, .6, s, { bend: .16, pad: .35 })); put('swish ' + i, swish); }
 put('bed', bed); put('bow', s => bow(110, 4.4, s)); put('bowl', () => bowl(146.83, 6, 6)); put('ring', () => level(filter(bowl(293.66, 1.5, 1.3, .12), 1500, .6, 'low'), .16, .004, .5));
