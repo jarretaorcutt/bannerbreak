@@ -26,11 +26,20 @@ vec3 p=mix(vec3(.012,.011,.014),vec3(.62,.035,.015),red); p=mix(p,vec3(.17,.075,
 // Fragment shaders call their own main, then dip the result in ink
 // An effect that mixes its own ink sets raw to 1.
 export const dip = f => 'float raw=0.;\n' + f.replace('void main()', 'void draft()') + `\n${STROKE}void main(){ draft(); if(raw<.5) gl_FragColor=stroke(gl_FragColor,0.); }`;
+// ---------------------------------------------------------------- light and dark
+// Where lanterns are burning, kept as one small picture of the ground: the frame reads it to know which side of the page it is on.
+export const LIT = {
+  span: 260, n: 160, on: false, lamps: [], a: null, tex: null,
+  start(on) { this.on = on; this.lamps.length = 0; if (!this.tex) { this.a = new Uint8Array(this.n * this.n); this.tex = new THREE.DataTexture(this.a, this.n, this.n, THREE.RedFormat); this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter; this.tex.unpackAlignment = 1; } this.draw(); },
+  // A lamp is { x, z, r }, r being how far its light reaches now
+  draw() { const { n, span, a } = this, k = n / span; a.fill(0); for (const l of this.lamps) { if (l.r < .5) continue; const cx = (l.x / span + .5) * n - .5, cz = (l.z / span + .5) * n - .5, R = l.r * k, z1 = Math.min(n - 1, Math.floor(cz + R)), x1 = Math.min(n - 1, Math.floor(cx + R)); for (let j = Math.max(0, Math.ceil(cz - R)); j <= z1; j++) for (let i = Math.max(0, Math.ceil(cx - R)); i <= x1; i++) { const v = 255 * (1 - Math.hypot(i - cx, j - cz) / R); if (v > a[j * n + i]) a[j * n + i] = v; } } this.tex.needsUpdate = true; },
+  at(x, z) { for (const l of this.lamps) if ((l.x - x) ** 2 + (l.z - z) ** 2 < l.r * l.r * .92) return true; return false; },
+};
 // ---------------------------------------------------------------- the finished frame
 export const PAPER = {
-  uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, tPaper: { value: null }, px: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2(.1, 900) }, t: { value: 0 }, asp: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, tPaper: { value: null }, px: { value: new THREE.Vector2() }, nf: { value: new THREE.Vector2(.1, 900) }, t: { value: 0 }, asp: { value: 1 }, night: { value: 0 }, tLit: { value: null }, ivp: { value: new THREE.Matrix4() } },
   vertexShader: 'varying vec2 u; void main(){u=uv; gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse,tDepth,tPaper; uniform vec2 px,nf; uniform float t,asp;
+  fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse,tDepth,tPaper; uniform vec2 px,nf; uniform float t,asp,night; uniform sampler2D tLit; uniform mat4 ivp;
 float iz(vec2 p){ float d=texture2D(tDepth,p).x; return (nf.y-d*(nf.y-nf.x))/(nf.x*nf.y); } // one over distance: flat surfaces stay straight lines, so only real outlines bend
 void main(){
   vec2 q=vec2(u.x*asp,u.y); vec4 n=mix(texture2D(tPaper,q*.61+.13),texture2D(tPaper,mat2(.8,.6,-.6,.8)*q*1.43),.5), g=texture2D(tPaper,q*5.3+.37);
@@ -47,7 +56,14 @@ void main(){
   v=clamp((v-.125)*1.21,0.,1.); vec3 INK=vec3(.045,.042,.05), PAP=vec3(.968,.942,.882); vec3 o=mix(INK,PAP,clamp(v,0.,1.));
   o*=mix(vec3(1.),vec3(1.05,.93,.74),smoothstep(.25,.75,sat)*step(.9,hue.r)*(1.-red)); // tea wash
   vec3 cin=mix(vec3(.50,.07,.045),vec3(.86,.20,.12),clamp(v*1.35,0.,1.)); cin=mix(cin,PAP,smoothstep(.62,1.,n.r*.5+g.g*.5)*.35); o=mix(o,cin,red);
-  o=mix(o,mix(INK,o,.12),line*(1.-red*.35));
+  if(night>0.){ // black paper and pale strokes, except where a lantern burns: there the page is itself again. Figures (alpha .5) stay as they are and gain a pale outline.
+    vec4 wp=ivp*vec4(p*2.-1.,texture2D(tDepth,p).x*2.-1.,1.); vec2 xz=wp.xz/wp.w; float fig=smoothstep(.95,.6,texture2D(tDiffuse,p).a)*smoothstep(130.,100.,d);
+    float glow=d>200.?0.:texture2D(tLit,xz/${LIT.span}.+.5).r; vec4 e1=texture2D(tPaper,xz*.021), e2=texture2D(tPaper,xz*.13); float lit=smoothstep(.03,.14,glow+((e1.r-.5)*.30+(e2.g-.5)*.16)*step(.004,glow));
+    float w2=pow(clamp((.90-v)*1.12,0.,1.),1.25), edge=line*(1.-red*.35); vec3 PALE=vec3(.88,.87,.84), dark=mix(vec3(.105,.104,.122),PALE,w2); dark=mix(dark,cin,red); dark=mix(dark,w2>.42?vec3(.06,.058,.07):PALE,edge*.85);
+    vec3 who=mix(o*vec3(.93,.95,1.),v<.36?PALE:INK,edge*.92); dark=mix(dark,who,fig);
+    vec3 day=mix(o,mix(INK,o,.12),edge); day=mix(day,PAP,fig*edge*step(v,.22)*.5); day*=mix(vec3(1.),vec3(1.02,.97,.87),smoothstep(.45,.95,glow)); // lamplight is warmest near the flame
+    o=mix(dark,day,lit);
+  } else o=mix(o,mix(INK,o,.12),line*(1.-red*.35));
   o*=1.-(g.g-.5)*.055; vec2 z=u-.5; o*=1.-smoothstep(.42,.78,length(z*vec2(1.,.86)))*vec3(.14,.17,.22);
   gl_FragColor=vec4(o,1.);
 }` };

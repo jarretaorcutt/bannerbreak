@@ -88,6 +88,7 @@ vS=0.;
 if(uPull>0.){ vec4 p0=vec4(position,1.); vec3 was=(uWas[int(skinIndex.x)]*p0).xyz*skinWeight.x+(uWas[int(skinIndex.y)]*p0).xyz*skinWeight.y+(uWas[int(skinIndex.z)]*p0).xyz*skinWeight.z+(uWas[int(skinIndex.w)]*p0).xyz*skinWeight.w, now=(modelMatrix*vec4(transformed,1.)).xyz, d=was-now; float l=length(d);
 vec3 wn=normalize((vec4(transformedNormal,0.)*viewMatrix).xyz); float back=smoothstep(-.15,.85,dot(wn,d/max(l,1e-4))), hair=.35+.9*sh(floor(aU.x*38.)+floor(aU.y*7.)*3.); vS=back*smoothstep(.2,.6,l); float k=min(.46,max(0.,l-.16)*uPull)*back*hair; mvPosition.xyz+=(viewMatrix*vec4(d/max(l,1e-4)*k,0.)).xyz; gl_Position=projectionMatrix*mvPosition; }
 #endif`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vS;'); }
+    if (brush) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a=.5; // a figure, for the night page (see PAPER in ink.js)');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vM; varying vec3 vO; uniform vec3 uHot,uRim; uniform float uVein,uSeeR; uniform vec4 uSee;
 #ifdef BRUSH
 varying vec4 vU;

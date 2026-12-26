@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { PAPER, paperTexture } from './ink.js';
+import { PAPER, paperTexture, LIT } from './ink.js';
 import { G, DIFFS, TAU, clamp, damp, rand, pick, angDiff, dampAng } from './state.js';
 import { Input } from './input.js';
 import { buildWorld, BASES } from './world.js';
@@ -23,7 +23,7 @@ import { phone, PHONE, LOOKS } from './phone.js';
 const $ = q => document.querySelector(q), canvas = $('#c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping;
 const scene = G.scene = new THREE.Scene(), camera = G.camera = new THREE.PerspectiveCamera(58, 1, .1, 900), sheet = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(1, 1) }), composer = new EffectComposer(renderer, sheet), paper = new ShaderPass(PAPER); composer.addPass(new RenderPass(scene, camera)); composer.addPass(paper);
-if (paper.uniforms) { const go = paper.render, U = paper.uniforms; U.tPaper.value = paperTexture(); paper.render = function (r, w, b, ...o) { U.tDepth.value = b.depthTexture; U.px.value.set(1 / b.width, 1 / b.height).multiplyScalar(b.height / 720); U.asp.value = b.width / b.height; U.t.value = G.time % 600; U.nf.value.set(camera.near, camera.far); go.call(this, r, w, b, ...o); }; }
+if (paper.uniforms) { const go = paper.render, U = paper.uniforms; U.tPaper.value = paperTexture(); paper.render = function (r, w, b, ...o) { U.tDepth.value = b.depthTexture; U.px.value.set(1 / b.width, 1 / b.height).multiplyScalar(b.height / 720); U.asp.value = b.width / b.height; U.t.value = G.time % 600; U.nf.value.set(camera.near, camera.far); if (U.night.value = LIT.on ? 1 : 0) { U.tLit.value = LIT.tex; U.ivp.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse); } go.call(this, r, w, b, ...o); }; }
 const input = G.input = new Input(canvas), sel = { char: 'sael', diff: 'veteran' }; let ratio = PHONE ? Math.min(devicePixelRatio, LOOKS[1].ratio) : Math.min(devicePixelRatio, 1.5);
 G.diff = DIFFS.veteran; G.audio = new Audio(); G.world = buildWorld(scene); G.fx = new Fx(scene); G.crowd = new Crowd(scene); G.hud = new Hud();
 G.field = new Field(scene);
@@ -197,7 +197,7 @@ function combo(char, seq, each) {
   while ((S.length || input.q.length || H.st !== 'free' || H.y > 0) && t < 14) { if (!S.length && !input.q.length) input.held.guard = false; if (S.length && input.q.length < 2 && !(input.buf.jump > 0 || input.buf.dash > 0) && (n === 0 || t - n > .16)) { const k = S.shift(); if (k === 'L' && H.y > 0 && H.vy > 6) { S.unshift(k); } else { input.press({ L: 'light', H: 'heavy', D: 'dash', J: 'jump' }[k], 'b'); n = t; } } if (input.held.heavy && t - n > (hold ? .9 : .05)) { input.release('heavy', 'b'); hold = 0; } tick(); } input.held.guard = false; draw();
   return { char, seq, moves: out, time: +t.toFixed(2), hits: H.stats.best, ko: G.ko - ko };
 }
-window.BB = { PATH, composer, renderer, combo, BOONS, G, sel, cam, game, input, title, frame, step, view, run(sec, dt = 1 / 30) { for (let t = 0; t < sec && G.mode === 'play'; t += dt) { input.age(dt); step(dt); view(dt); } G.hud.update(); draw(); } };
+window.BB = { PATH, LIT, composer, renderer, combo, BOONS, G, sel, cam, game, input, title, frame, step, view, run(sec, dt = 1 / 30) { for (let t = 0; t < sec && G.mode === 'play'; t += dt) { input.age(dt); step(dt); view(dt); } G.hud.update(); draw(); } };
 armory.init({ game, sel, input, title }); phone.init(input, picture, setPicture); if (PHONE) setPicture(picture);
 title();
 if (new URLSearchParams(location.search).has('bot')) { G.bot = true; game.start(); } requestAnimationFrame(loop);
