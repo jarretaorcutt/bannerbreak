@@ -1,0 +1,16 @@
+# Bannerbreak
+
+> A free 3D action game that runs in the browser: one warrior against an army of living ink. Made by Jarret Orcutt. Open source under the MIT License.
+
+Bannerbreak has one battlefield, three warriors (Sael Varrow, Brannoch Tull and Ione Marrs) and 164 moves. It works with keyboard and mouse, a PS5 controller or touch, and needs no install or account. A battle usually lasts five to ten minutes. There is no online play.
+
+## Links
+
+- [Play it](https://jarretaorcutt.github.io/bannerbreak/play/): the game, in the browser
+- [Film and overview](https://jarretaorcutt.github.io/bannerbreak/): the 60-second film, the warriors and the controls
+- [Download](https://github.com/jarretaorcutt/bannerbreak/releases/latest/download/bannerbreak.zip): plays offline
+- [Source code](https://github.com/jarretaorcutt/bannerbreak): JavaScript and three.js, MIT License
+
+## Creator
+
+- [Jarret Orcutt](https://jarretaorcutt.github.io/), made with Claude Opus 5.6 (Anthropic) and Codex, Astra 6.3 (OpenAI)

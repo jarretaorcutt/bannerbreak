@@ -85,7 +85,7 @@ bundles it. There is no game engine.
 
 ## Credits
 
-Made by [jarretaorcutt](https://github.com/jarretaorcutt) with Claude Opus 5.6
+Made by [Jarret Orcutt](https://jarretaorcutt.github.io/) with Claude Opus 5.6
 (Anthropic) and Codex, Astra 6.3 (OpenAI).
 
 Bannerbreak uses [three.js](https://threejs.org), which is also under the MIT License.
